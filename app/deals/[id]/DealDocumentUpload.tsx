@@ -22,9 +22,20 @@ const DOCUMENT_TYPES = [
   "other",
 ];
 
-// Matches Vercel's serverless request body limit — this upload goes through
-// our own API route, not a direct-to-Blob client upload (see README).
-const MAX_UPLOAD_BYTES = 4.5 * 1024 * 1024;
+// Vercel's serverless function request-body ceiling — a file under this
+// goes straight through documents/route.ts in one POST. A file over it is
+// sliced client-side into pieces under this size and uploaded via
+// upload-chunk/route.ts + finish-chunked-upload/route.ts instead.
+// Deliberately NOT @vercel/blob/client's upload()/handleUpload() token-
+// exchange flow — that was tried twice (once before this session, once
+// during it) and failed both times with different SDK-internal fetch
+// errors; see README. This chunking only ever calls the plain server-side
+// put()/get(), the same calls the small-file path already uses reliably.
+const SERVER_UPLOAD_LIMIT_BYTES = 4.5 * 1024 * 1024;
+const CHUNK_SIZE_BYTES = 4 * 1024 * 1024;
+// Absolute ceiling, purely a sanity cap on how many chunks one upload can
+// produce — not itself a hard platform limit like the ones above.
+const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 
 export default function DealDocumentUpload({ dealId, isDevelopment = false }: { dealId: string; isDevelopment?: boolean }) {
   const router = useRouter();
@@ -34,34 +45,70 @@ export default function DealDocumentUpload({ dealId, isDevelopment = false }: { 
   const [documentType, setDocumentType] = useState("");
   const [developmentStage, setDevelopmentStage] = useState("");
 
+  async function uploadSmallFile(file: File): Promise<UploadResult> {
+    const formData = new FormData();
+    formData.append("file", file);
+    if (documentType) formData.append("document_type", documentType);
+    if (developmentStage) formData.append("development_stage", developmentStage);
+
+    const res = await fetch(`/api/deals/${dealId}/documents`, { method: "POST", body: formData });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error ?? `Failed to process ${file.name}`);
+    }
+    return data as UploadResult;
+  }
+
+  async function uploadLargeFile(file: File): Promise<UploadResult> {
+    const uploadId = crypto.randomUUID();
+    const totalChunks = Math.ceil(file.size / CHUNK_SIZE_BYTES);
+
+    for (let i = 0; i < totalChunks; i++) {
+      const chunk = file.slice(i * CHUNK_SIZE_BYTES, (i + 1) * CHUNK_SIZE_BYTES);
+      const formData = new FormData();
+      formData.append("chunk", chunk, String(i));
+      formData.append("uploadId", uploadId);
+      formData.append("chunkIndex", String(i));
+
+      const res = await fetch(`/api/deals/${dealId}/documents/upload-chunk`, { method: "POST", body: formData });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error ?? `Failed to upload part ${i + 1}/${totalChunks} of ${file.name}`);
+      }
+    }
+
+    const res = await fetch(`/api/deals/${dealId}/documents/finish-chunked-upload`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        uploadId,
+        totalChunks,
+        filename: file.name,
+        mimeType: file.type,
+        document_type: documentType || undefined,
+        development_stage: developmentStage || undefined,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error ?? `Failed to process ${file.name}`);
+    }
+    return data as UploadResult;
+  }
+
   async function handleFiles(files: FileList) {
     setError(null);
 
     for (const file of Array.from(files)) {
       if (file.size > MAX_UPLOAD_BYTES) {
-        setError(
-          `${file.name} is too large (${(file.size / 1024 / 1024).toFixed(1)}MB) — the upload limit is 4.5MB. For bigger files, use the Google Drive bulk-ingest path (see below).`
-        );
+        setError(`${file.name} is too large (${(file.size / 1024 / 1024).toFixed(1)}MB) — the upload limit is 50MB.`);
         continue;
       }
 
       try {
         setStatus("processing");
-        const formData = new FormData();
-        formData.append("file", file);
-        if (documentType) formData.append("document_type", documentType);
-        if (developmentStage) formData.append("development_stage", developmentStage);
-
-        const res = await fetch(`/api/deals/${dealId}/documents`, {
-          method: "POST",
-          body: formData,
-        });
-
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data.error ?? `Failed to process ${file.name}`);
-        }
-        setResults((prev) => [data as UploadResult, ...prev]);
+        const result = file.size > SERVER_UPLOAD_LIMIT_BYTES ? await uploadLargeFile(file) : await uploadSmallFile(file);
+        setResults((prev) => [result, ...prev]);
         // Re-fetch the server-rendered document list + attributes below —
         // this component's own state (the results list above) is untouched.
         router.refresh();
@@ -119,7 +166,7 @@ export default function DealDocumentUpload({ dealId, isDevelopment = false }: { 
         }}
       />
       <p className="text-faint" style={{ marginTop: 4 }}>
-        PDF, Word (.docx), or plain text. Max 4.5MB per file.
+        PDF, Word (.docx), or plain text. Max 50MB per file.
       </p>
 
       {status === "processing" && <p className="text-muted">Uploading and indexing…</p>}

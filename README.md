@@ -86,29 +86,51 @@ claims 5.5% going-in cap rate, but NOI ÷ price implies 4.5%). Deliberately
 not a full multi-year proforma/IRR model — that needs real cash-flow
 projections, which is a separate, bigger feature (see the roadmap).
 
-**Direct document upload goes through our own API route, capped at
-4.5MB.** `app/deals/[id]/DealDocumentUpload.tsx` posts the file as
-`FormData` to `app/api/deals/[id]/documents/route.ts`, which uploads it to
-Vercel Blob server-side (`put()`) and immediately runs it through the same
-extract → chunk → embed → write → extract-attributes pipeline as
-`scripts/ingest.ts` (both now call the shared `lib/documents.ts`). This
-was **not** the first design: the first attempt used Vercel Blob's
-client-side token-exchange flow (`@vercel/blob/client`'s `upload()`,
-uploading straight from the browser to bypass Vercel's 4.5MB serverless
-body limit for large OMs). That flow hit a reproducible `Headers.append:
-... is an invalid header value` failure inside `@vercel/blob` itself
-(confirmed in both Node and a real headless-Chromium run against
-production — not an environment artifact), with no clear root cause found
-after fairly deep investigation (traced into the SDK's bundled source).
-Rather than keep chasing an unexplained SDK bug, the route was simplified
-to the server-side path — no token exchange, no cross-origin upload
-complexity, much smaller surface area, at the cost of the 4.5MB ceiling.
-Revisit the client-upload approach (or presigned URLs) if that ceiling
-becomes a real problem. The Drive-file-identity columns (`drive_file_id`,
-`drive_modified_time`) are reused for uploaded files too — an uploaded
-file's Blob pathname stands in for a Drive file ID, since both are just
-"how do I dedup/re-sync this specific source file" identities; see
-schema.sql.
+**Direct document upload has two paths, split at Vercel's 4.5MB serverless
+request-body ceiling.** A file under that size posts as `FormData` in one
+shot to `app/api/deals/[id]/documents/route.ts`, which uploads it to
+Vercel Blob server-side (`put()`) and immediately runs it through the
+extract → chunk → embed → write → extract-attributes pipeline
+(`lib/documents.ts`, shared with `scripts/ingest.ts`). A file over 4.5MB
+can't fit in that one request at all, so `DealDocumentUpload.tsx` slices
+it into ~4MB pieces client-side and uploads each to
+`documents/upload-chunk/route.ts` (a plain server-side `put()` per piece,
+nothing more), then `documents/finish-chunked-upload/route.ts` fetches
+every piece back with `get()`, concatenates them, and runs the same
+pipeline as the small-file path. Absolute ceiling is 50MB.
+
+This ended up being the second design, not the first: **twice**, an
+attempt was made to use Vercel Blob's client-side token-exchange flow
+instead (`@vercel/blob/client`'s `upload()`/`handleUpload()`, uploading
+straight from the browser to Blob storage, bypassing the 4.5MB limit
+without any chunking). Both attempts failed, with two *different*
+SDK-internal errors, on the same pinned `@vercel/blob` version:
+
+- First attempt: a reproducible `Headers.append: ... is an invalid header
+  value` failure, confirmed in both Node and a real headless-Chromium run
+  against production — not an environment artifact.
+- Second attempt (this session): a different failure, `Failed to execute
+  'fetch' on 'Window': Invalid value`, also confirmed against production
+  via headless Chromium. The client bundle also grew by ~33KB (`/deals/[id]`
+  went from ~20KB to ~54KB) purely from importing `@vercel/blob/client`,
+  independent of whether the upload even worked.
+
+Both times, the failure traced into the SDK's own bundled/minified
+internals (`chunk-CIIQSN42.js`'s `blobFetch`/`blobXhr` dispatch, which
+oddly imports `fetch` from `undici` in code that also ships to the
+browser) without a clear, fixable root cause after real investigation —
+not a config mistake on this app's side each time. **Do not re-attempt
+the `@vercel/blob/client` token-exchange approach without a specific,
+verified fix for one of these two errors in hand** — chunked upload
+through plain server-side `put()`/`get()` has none of this risk, since it
+never touches that code path at all (each chunk is just a normal `put()`
+call, identical in kind to what the small-file path already does
+reliably).
+
+The Drive-file-identity columns (`drive_file_id`, `drive_modified_time`)
+are reused for uploaded files too — an uploaded file's Blob pathname
+stands in for a Drive file ID, since both are just "how do I dedup/
+re-sync this specific source file" identities; see schema.sql.
 
 ## Setup
 
@@ -134,11 +156,13 @@ schema.sql.
 ## Uploading documents
 
 The deal workspace page (`/deals/[id]`) has a file picker — pick a PDF,
-Word doc, or plain text file (up to 4.5MB) and it's uploaded, extracted,
+Word doc, or plain text file (up to 50MB) and it's uploaded, extracted,
 chunked, embedded, indexed, and run through attribute extraction
-automatically. This is the normal path for one-off documents. For anything
-larger, use the Google Drive bulk path below — see the architecture note
-above for why there's a size ceiling here at all.
+automatically. Anything under ~4.5MB uploads in one request; larger files
+are split into pieces client-side and reassembled server-side
+automatically (see the architecture note above) — no separate action
+needed either way. This is the normal path for one-off documents. For
+ingesting a whole Drive folder at once instead, use the bulk path below.
 
 ## Bulk ingestion from Google Drive
 
