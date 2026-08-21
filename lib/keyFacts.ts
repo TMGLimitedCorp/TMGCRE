@@ -105,12 +105,14 @@ export function selectKeyFacts(
 /**
  * How much of the deal's key picture is filled in.
  *
+ * Takes the already-selected facts rather than re-running the selection —
+ * every caller needs both, and doing the work twice buys nothing.
+ *
  * Reported as "n of m known" rather than a percentage, because the
- * denominator is a curated shortlist, not a measurement — a percentage
+ * denominator is a curated shortlist, not a measurement, and a percentage
  * would imply a precision this does not have.
  */
-export function keyFactCoverage(assetClass: string, attributes: AttributeRow[], limit = 8) {
-  const candidates = [...new Set([...(BY_ASSET_CLASS[assetClass as AssetClass] ?? []), ...CORE])];
-  const expected = Math.min(limit, candidates.length);
-  return { known: selectKeyFacts(assetClass, attributes, limit).length, expected };
+export function keyFactCoverage(assetClass: string, facts: KeyFact[], limit = 8) {
+  const candidates = new Set([...(BY_ASSET_CLASS[assetClass as AssetClass] ?? []), ...CORE]);
+  return { known: facts.length, expected: Math.min(limit, candidates.size) };
 }

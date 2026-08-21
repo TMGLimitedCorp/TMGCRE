@@ -35,6 +35,22 @@ export const STAGE_BADGE_VARIANT: Record<Stage, "neutral" | "info" | "warning" |
   dead: "danger",
 };
 
+export const MILESTONE_STATUSES = ["pending", "complete", "delayed", "at_risk"] as const;
+export type MilestoneStatus = (typeof MILESTONE_STATUSES)[number];
+
+// Same idea as STAGE_BADGE_VARIANT, and shared for the same reason: two
+// places render milestone status, and a private copy in each is how the same
+// milestone ends up amber on one screen and red on the other.
+export const MILESTONE_STATUS_VARIANT: Record<
+  MilestoneStatus,
+  "neutral" | "info" | "warning" | "success" | "danger"
+> = {
+  pending: "neutral",
+  complete: "success",
+  delayed: "warning",
+  at_risk: "danger",
+};
+
 // titleCase() alone renders "Lease Up Sellout Stabilization" -- readable but
 // not how anyone would say it. Explicit labels for the development-stage
 // slugs specifically, same idea as STAGE_BADGE_VARIANT above.

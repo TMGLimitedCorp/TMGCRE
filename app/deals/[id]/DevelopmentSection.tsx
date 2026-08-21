@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { DEVELOPMENT_STAGE_LABELS, DEVELOPMENT_STAGE_BADGE_VARIANT, type DevelopmentStage } from "@/lib/dealConstants";
+import { DEVELOPMENT_STAGE_LABELS, DEVELOPMENT_STAGE_BADGE_VARIANT, type DevelopmentStage, MILESTONE_STATUS_VARIANT } from "@/lib/dealConstants";
 import Badge from "@/app/Badge";
 
 type FieldType = "text" | "number" | "date" | "boolean" | "select";
@@ -152,13 +152,6 @@ interface Milestone {
   status: "pending" | "complete" | "delayed" | "at_risk";
   notes: string | null;
 }
-
-const MILESTONE_STATUS_VARIANT: Record<Milestone["status"], "neutral" | "info" | "warning" | "success" | "danger"> = {
-  pending: "neutral",
-  complete: "success",
-  delayed: "warning",
-  at_risk: "danger",
-};
 
 interface CondoUnitSalesSnapshot {
   id: string;

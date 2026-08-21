@@ -4,8 +4,10 @@ import {
   DEVELOPMENT_STAGES,
   DEVELOPMENT_STAGE_LABELS,
   titleCase,
+  MILESTONE_STATUS_VARIANT,
   type Stage,
   type DevelopmentStage,
+  type MilestoneStatus,
 } from "@/lib/dealConstants";
 import { selectKeyFacts, keyFactCoverage } from "@/lib/keyFacts";
 
@@ -35,13 +37,6 @@ type Milestone = {
 /** "dead" is an outcome, not a step — it never appears as a rail position. */
 const PIPELINE = STAGES.filter((s) => s !== "dead") as Stage[];
 
-const MILESTONE_TONE: Record<string, "neutral" | "info" | "warning" | "success" | "danger"> = {
-  complete: "success",
-  pending: "neutral",
-  delayed: "danger",
-  at_risk: "warning",
-};
-
 function Rail({
   steps,
   currentIndex,
@@ -53,9 +48,7 @@ function Rail({
   derailed?: boolean;
 }) {
   return (
-    <ol
-      style={{ display: "flex", listStyle: "none", margin: 0, padding: 0, gap: 4, flexWrap: "wrap" }}
-    >
+    <ol className="rail">
       {steps.map((s, i) => {
         const done = !derailed && i < currentIndex;
         const current = i === currentIndex;
@@ -63,24 +56,7 @@ function Rail({
           <li
             key={s.key}
             aria-current={current ? "step" : undefined}
-            style={{
-              flex: "1 1 96px",
-              minWidth: 96,
-              paddingTop: 6,
-              fontSize: 12,
-              fontWeight: current ? 600 : 400,
-              borderTop: "3px solid",
-              borderTopColor: current
-                ? "var(--color-accent)"
-                : done
-                  ? "var(--color-border-strong)"
-                  : "var(--color-border)",
-              color: current
-                ? "var(--color-text)"
-                : done
-                  ? "var(--color-text-muted)"
-                  : "var(--color-text-faint)",
-            }}
+            className={`rail-step${current ? " rail-step-current" : done ? " rail-step-done" : ""}`}
           >
             {s.label}
           </li>
@@ -110,7 +86,7 @@ export default function DealSnapshot({
   updatedAt?: string | null;
 }) {
   const facts = selectKeyFacts(assetClass, attributes);
-  const coverage = keyFactCoverage(assetClass, attributes);
+  const coverage = keyFactCoverage(assetClass, facts);
 
   const isDead = stage === "dead";
   const stageIndex = PIPELINE.indexOf(stage as Stage);
@@ -185,7 +161,7 @@ export default function DealSnapshot({
 
         {attention.map((m) => (
           <span key={m.id}>
-            <Badge variant={MILESTONE_TONE[m.status] ?? "neutral"}>
+            <Badge variant={MILESTONE_STATUS_VARIANT[m.status as MilestoneStatus] ?? "neutral"}>
               {titleCase(m.status.replace(/_/g, " "))}
             </Badge>{" "}
             {m.label}

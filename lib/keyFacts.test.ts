@@ -109,13 +109,14 @@ describe("every configured key is a real field", () => {
 
 describe("keyFactCoverage", () => {
   it("counts known against the shortlist, never exceeding it", () => {
-    const c = keyFactCoverage("multifamily", [attr("unit_count", 84), attr("noi", 900_000)]);
+    const facts = selectKeyFacts("multifamily", [attr("unit_count", 84), attr("noi", 900_000)]);
+    const c = keyFactCoverage("multifamily", facts);
     expect(c.known).toBe(2);
     expect(c.expected).toBeGreaterThanOrEqual(c.known);
   });
 
   it("is zero-known but non-zero-expected for an empty deal", () => {
-    const c = keyFactCoverage("hospitality", []);
+    const c = keyFactCoverage("hospitality", selectKeyFacts("hospitality", []));
     expect(c.known).toBe(0);
     expect(c.expected).toBeGreaterThan(0);
   });
