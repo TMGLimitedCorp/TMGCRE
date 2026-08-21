@@ -83,7 +83,9 @@ export function formatScalar(value: unknown, unit?: FieldMeta["unit"]): string {
     if (unit === "$") return `$${value.toLocaleString()}`;
     if (unit === "%") return `${value}%`;
     if (unit === "x") return `${value}x`;
-    if (unit) return `${value} ${unit}`;
+    // Thousands separators for every unit, not just currency -- 42,000 sqft
+    // and $285,000 sitting side by side should read the same way.
+    if (unit) return `${value.toLocaleString()} ${unit}`;
     return value.toLocaleString();
   }
   if (Array.isArray(value)) return value.join(", ");

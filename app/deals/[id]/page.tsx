@@ -13,6 +13,7 @@ import UnderwritingSummary from "./UnderwritingSummary";
 import UnderwritingTool from "./UnderwritingTool";
 import CondoUnderwritingTool from "./CondoUnderwritingTool";
 import DealTabs from "./DealTabs";
+import DealSnapshot from "./DealSnapshot";
 import CompsImport from "./CompsImport";
 import CompsTable from "./CompsTable";
 import AuditLogSection from "./AuditLogSection";
@@ -34,6 +35,7 @@ interface Deal {
   owner_name: string;
   deal_category: string;
   development_stage: string | null;
+  updated_at: string;
 }
 
 interface DealAttribute {
@@ -117,7 +119,7 @@ export default async function DealWorkspacePage({
   await ensureChecklistForStage(deal.id, deal.stage);
 
   const attributes = await query<DealAttribute>(
-    `select key, value, source from deal_attributes where deal_id = $1 order by key`,
+    `select key, value, source, locked from deal_attributes where deal_id = $1 order by key`,
     [id]
   );
 
@@ -255,6 +257,17 @@ export default async function DealWorkspacePage({
           owner: {deal.owner_name}
         </span>
       </div>
+
+      <DealSnapshot
+        assetClass={deal.asset_class}
+        stage={deal.stage}
+        isDevelopment={isDevelopment}
+        developmentStage={deal.development_stage ?? null}
+        attributes={attributes}
+        checklistItems={checklistItems}
+        milestones={milestones}
+        updatedAt={deal.updated_at}
+      />
 
       <DealTabs
         tabs={[

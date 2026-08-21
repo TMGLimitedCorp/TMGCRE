@@ -429,5 +429,3 @@ insert into checklist_templates (stage, label, sort_order) values
   ('closed', 'Post-closing file archived', 1),
   ('closed', 'Property management transition', 2),
   ('closed', 'Investor reporting set up', 3);
-
-create index deal_checklist_items_deal_id_idx on deal_checklist_items (deal_id);
