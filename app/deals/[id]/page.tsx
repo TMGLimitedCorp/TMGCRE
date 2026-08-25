@@ -45,6 +45,8 @@ interface DealAttribute {
   key: string;
   value: unknown;
   source: string | null;
+  locked: boolean;
+  updated_at: string;
 }
 
 interface DocumentFile {
@@ -125,7 +127,13 @@ export default async function DealWorkspacePage({
   await ensureChecklistForStage(deal.id, deal.stage);
 
   const attributes = await query<DealAttribute>(
-    `select key, value, source, locked from deal_attributes where deal_id = $1 order by key`,
+    `select key, value, source, locked, updated_at from deal_attributes where deal_id = $1 order by key`,
+    [id]
+  );
+
+  const conflictLog = await query<{ key: string; details: Record<string, unknown>; created_at: string }>(
+    `select (details->>'key') as key, details, created_at from audit_log
+     where deal_id = $1 and action = 'attribute.conflict_detected'`,
     [id]
   );
 
@@ -189,7 +197,7 @@ export default async function DealWorkspacePage({
           </a>
         )}
       </div>
-      <AttributesSection attributes={attributes} />
+      <AttributesSection dealId={deal.id} attributes={attributes} conflictLog={conflictLog} />
 
       <h2>Documents</h2>
       <DealDocumentUpload dealId={deal.id} isDevelopment={isDevelopment} />

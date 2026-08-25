@@ -16,6 +16,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { query } from "@/lib/db";
 import { getSchemaSectionsForAssetClass } from "@/lib/attributeSchemas";
 import { withAnthropicRetry } from "@/lib/anthropic";
+import { recordSystemAuditLog } from "@/lib/auditLog";
 
 const MODEL = "claude-opus-5";
 
@@ -149,6 +150,30 @@ export async function writeNewAttributes(
 ): Promise<{ key: string; written: boolean }[]> {
   const results: { key: string; written: boolean }[] = [];
   for (const attr of attributes) {
+    // Checked before attempting the write, not just left to the ON
+    // CONFLICT ... WHERE clause below: that clause blocks the write
+    // silently either way, but only a genuinely DIFFERING candidate value
+    // is a conflict worth surfacing -- extraction re-finding the same
+    // already-locked fact again is not. See lib/attributeConfidence.ts,
+    // which reads these conflict.detected entries back out to flag the
+    // CONFLICT state on the Overview tab.
+    const [existing] = await query<{ value: unknown; locked: boolean }>(
+      `select value, locked from deal_attributes where deal_id = $1 and key = $2`,
+      [dealId, attr.key]
+    );
+
+    if (existing?.locked) {
+      if (JSON.stringify(existing.value) !== JSON.stringify(attr.value)) {
+        await recordSystemAuditLog({
+          dealId,
+          action: "attribute.conflict_detected",
+          details: { key: attr.key, existingValue: existing.value, candidateValue: attr.value, source: attr.source_filename },
+        });
+      }
+      results.push({ key: attr.key, written: false });
+      continue;
+    }
+
     const rows = await query<{ key: string }>(
       `insert into deal_attributes (deal_id, key, value, source, locked)
        values ($1, $2, $3, $4, false)

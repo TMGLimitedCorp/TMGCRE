@@ -26,6 +26,12 @@ function detailsSummary(action: string, details: Record<string, unknown>): strin
   if (action === "deal.stage_changed" && typeof details.from === "string" && typeof details.to === "string") {
     return `${titleCase(details.from)} → ${titleCase(details.to)}`;
   }
+  if (action === "attribute.overridden" && typeof details.key === "string") {
+    return typeof details.reason === "string" ? `${details.key} — ${details.reason}` : details.key;
+  }
+  if (action === "attribute.conflict_detected" && typeof details.key === "string") {
+    return `${details.key} vs. ${typeof details.source === "string" ? details.source : "a re-ingested document"}`;
+  }
   return null;
 }
 

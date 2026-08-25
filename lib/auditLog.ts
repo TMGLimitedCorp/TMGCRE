@@ -16,6 +16,8 @@ export type AuditAction =
   | "comps.imported"
   | "comps.deleted"
   | "attribute.confirmed_via_chat"
+  | "attribute.overridden"
+  | "attribute.conflict_detected"
   | "development.updated"
   | "milestone.added"
   | "milestone.updated"
@@ -35,6 +37,14 @@ export async function recordAuditLog(user: SessionUser, entry: AuditLogEntry): P
   );
 }
 
+/** Same as recordAuditLog, for actions with no signed-in actor (e.g. document extraction running as a background job) -- user_id is nullable in the schema for exactly this. */
+export async function recordSystemAuditLog(entry: AuditLogEntry): Promise<void> {
+  await query(
+    `insert into audit_log (deal_id, user_id, user_name, action, details) values ($1, null, $2, $3, $4)`,
+    [entry.dealId ?? null, "Extraction", entry.action, JSON.stringify(entry.details ?? {})]
+  );
+}
+
 const ACTION_LABELS: Record<AuditAction, string> = {
   "deal.created": "created this deal",
   "deal.updated": "updated this deal",
@@ -44,6 +54,8 @@ const ACTION_LABELS: Record<AuditAction, string> = {
   "comps.imported": "imported comps",
   "comps.deleted": "deleted a comp",
   "attribute.confirmed_via_chat": "confirmed a chat-proposed attribute",
+  "attribute.overridden": "overrode an attribute",
+  "attribute.conflict_detected": "found a conflicting value while re-extracting",
   "development.updated": "updated development details",
   "milestone.added": "added a milestone",
   "milestone.updated": "updated a milestone",
