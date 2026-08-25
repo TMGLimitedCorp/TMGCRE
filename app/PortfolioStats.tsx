@@ -31,7 +31,7 @@ export default function PortfolioStatsGrid({
 
       <div className="stat-tile stat-tile-highlight">
         <div className="stat-label">Stage-Weighted</div>
-        <div className="stat-value" style={{ color: "var(--color-accent-deep)" }}>
+        <div className="stat-value" style={{ color: "var(--color-accent)" }}>
           {compactUsd(stats.stageWeightedTotal)}
         </div>
         <div className="text-faint" style={{ fontSize: 11, marginTop: 2 }}>

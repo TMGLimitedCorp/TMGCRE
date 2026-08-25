@@ -110,8 +110,8 @@ export default function CommandPalette({
       style={{
         position: "fixed",
         inset: 0,
-        background: "rgba(40,46,42,.28)",
-        backdropFilter: "blur(3px)",
+        background: "rgba(20,32,28,.55)",
+        backdropFilter: "blur(2px)",
         zIndex: 100,
         display: "flex",
         justifyContent: "center",
@@ -124,7 +124,7 @@ export default function CommandPalette({
         style={{ width: 640, maxHeight: "70vh", overflowY: "auto", display: "grid", gap: 0, padding: 0 }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "12px 15px", borderBottom: "1px solid var(--color-border)" }}>
-          <span className="badge" style={{ background: "var(--color-accent-bg-2)", color: "var(--color-accent-deep)" }}>
+          <span className="badge" style={{ background: "var(--color-accent-bg-2)", color: "var(--color-accent-bright)" }}>
             Ask
           </span>
           <input

@@ -2,63 +2,62 @@
    tokens and classes instead of one-off inline colors — this file is the
    single source of truth for the app's look.
 
-   Cream shell with a deep emerald accent, per the second (superseding) Aug
-   2026 design handoff. This REPLACES the near-black/mint/brass palette from
-   the first handoff — do not revert to that. Still one theme only,
-   intentionally: this is an internal tool, not a consumer product. */
+   Near-black shell with a mint accent, per the Aug 2026 design handoff
+   (design_handoff_deal_tracker/README.md). This was a deliberate divergence
+   from the prior navy/light scheme — do not revert it back. Still one theme
+   only, intentionally: this is an internal tool, not a consumer product. */
 
 :root {
-  --color-bg: #ede9e1;
-  --color-sidebar: #eae5db;
-  --color-surface-2: #f4f1ea;
-  --color-surface: #fdfcf8;
-  --color-surface-subtle: #f7f4ed;
-  --color-surface-raised: #e8e3d9;
-  --color-track: #e7e2d8;
-  --color-track-deep: #e2dcd1;
-  --color-input-bg: #ffffff;
-  --color-border: rgba(23, 32, 28, 0.1);
-  --color-border-strong: rgba(23, 32, 28, 0.14);
+  --color-bg: #0b120f;
+  --color-bg-gradient: radial-gradient(1200px 700px at 16% -8%, #141e1a 0%, #0b120f 60%, #070c0a 100%);
+  --color-surface: #18221e;
+  --color-surface-2: #101917;
+  --color-surface-subtle: #141d1a;
+  --color-surface-raised: #26322c;
+  --color-input-bg: #0d1412;
+  --color-border: rgba(255, 255, 255, 0.08);
+  --color-border-strong: rgba(255, 255, 255, 0.16);
+  --color-text: #f2f0ea;
+  --color-text-muted: #a8b3ae;
+  --color-text-faint: #95a09b;
+  --color-text-disabled: #6b7671;
 
-  --color-accent: #12805c;
-  --color-accent-hover: #0b7955;
-  --color-accent-deep: #0c6c4e;
-  --color-accent-mid: #177a58;
-  --color-accent-bg: #e4f1ea;
-  --color-accent-bg-2: #dbede3;
+  --color-accent: #4ecf97;
+  --color-accent-bright: #5fdca4;
+  --color-accent-deep: #6fe3ae;
+  --color-accent-mid: #3fbf88;
+  --color-accent-hover: #5fdca4;
+  --color-accent-bg: #17302a;
+  --color-accent-bg-2: #1b3a30;
 
-  --color-success: #0c6c4e;
-  --color-success-bg: #e4f1ea;
-  --color-warning: #8e6211;
-  --color-warning-bg: #f8ebd2;
-  --color-warning-bg-soft: #faeeda;
-  --color-danger: #b1432b;
-  --color-danger-bg: #fae3dc;
-  --color-danger-border: rgba(177, 67, 43, 0.32);
-  --color-info: #2e4fa8;
-  --color-info-bg: #e3e9f9;
-  --color-assistant: #5b3fa8;
-  --color-assistant-bg: #ebe5f9;
+  --color-brass: #d6bc7e;
+  --color-brass-deep: #c6a662;
+  --color-brass-ink: #231a06;
+  --color-brass-hairline: rgba(198, 166, 98, 0.3);
 
-  --color-text: #17201c;
-  --color-text-secondary: #3e4a44;
-  --color-text-muted: #5c6862;
-  --color-text-faint: #5d6662;
-  --color-text-disabled: #8a938c;
-  --color-decorative: #8a938c;
-  --color-rule: #c4bdaf;
+  --color-success: #6fe3ae;
+  --color-success-bg: #173328;
+  --color-warning: #e0ae63;
+  --color-warning-bg: #2e2413;
+  --color-danger: #f0917a;
+  --color-danger-bg: #3a1f19;
+  --color-danger-border: rgba(240, 145, 122, 0.3);
+  --color-info: #8fb0f0;
+  --color-info-bg: #1d2740;
+  --color-assistant: #b7a3e8;
+  --color-assistant-bg: #241e3a;
 
   --radius-sm: 8px;
-  --radius-md: 12px;
+  --radius-md: 10px;
   --radius-lg: 14px;
 
-  --shadow-sm: 0 1px 2px rgba(60, 52, 36, 0.06);
-  --shadow-md: 0 1px 2px rgba(60, 52, 36, 0.12);
+  --shadow-sm: 0 1px 2px rgba(20, 32, 28, 0.05), 0 10px 24px -16px rgba(20, 32, 28, 0.22);
+  --shadow-md: 0 1px 2px rgba(20, 32, 28, 0.25), 0 1px 0 rgba(255, 255, 255, 0.16) inset;
 
-  /* --font-sans / --font-mono come from next/font (see app/layout.tsx) --
-     these are just fallback stacks. No serif in this design: page titles
-     and the wordmark use the sans at weight 700, not a display serif. */
+  /* --font-sans / --font-serif / --font-mono come from next/font (see
+     app/layout.tsx) — these are just fallback stacks. */
   --font-sans-fallback: -apple-system, "Segoe UI", sans-serif;
+  --font-serif-fallback: Georgia, serif;
   --font-mono-fallback: ui-monospace, "SFMono-Regular", Menlo, monospace;
 }
 
@@ -74,13 +73,11 @@ body {
 
 body {
   font-family: var(--font-sans, system-ui), var(--font-sans-fallback);
-  font-variant-numeric: tabular-nums;
-  background: var(--color-bg);
+  background: var(--color-bg-gradient);
+  background-attachment: fixed;
   color: var(--color-text);
-  letter-spacing: -0.006em;
   -webkit-font-smoothing: antialiased;
-  text-wrap: pretty;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 a {
@@ -94,46 +91,36 @@ h3 {
 }
 
 h1 {
-  font-size: 24px;
-  line-height: 1.15;
-  font-weight: 700;
-  letter-spacing: -0.022em;
+  font-family: var(--font-serif, serif), var(--font-serif-fallback);
+  font-weight: 400;
+  font-size: 28px;
+  line-height: 1.08;
+  letter-spacing: -0.005em;
   margin: 0;
 }
 
 h2 {
-  font-size: 14px;
+  font-family: var(--font-sans, system-ui), var(--font-sans-fallback);
+  font-size: 13px;
   font-weight: 600;
-  letter-spacing: -0.008em;
   margin: 2rem 0 0.75rem;
 }
 
 h3 {
-  font-size: 11px;
+  font-family: var(--font-mono, monospace), var(--font-mono-fallback);
+  font-size: 9.5px;
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.055em;
+  letter-spacing: 0.11em;
   color: var(--color-text-faint);
   margin: 0 0 0.5rem;
 }
 
-/* Tabular figures IN A COLUMN, where digits must align — table cells, the
-   sensitivity grid, static read-outs, tags. Not for display figures; those
-   use .fig (sans, tabular, but not mono) instead. Forces the mono family,
-   so keep it off anything ≥22px per the type scale. */
+/* Tabular figures: every number in this app (prices, caps, IRRs, dates)
+   should use the mono face so columns of digits line up. */
 .tnum {
   font-family: var(--font-mono, monospace), var(--font-mono-fallback);
   font-variant-numeric: tabular-nums;
-}
-
-/* Display figures (stat cards, KPI hero numbers, inspector values):
-   tabular numerals in the SANS face, set with longhand properties only —
-   the `font:` shorthand resets font-variant-numeric to normal and silently
-   kills alignment. Never shorthand a numeric element. */
-.fig {
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  letter-spacing: -0.026em;
 }
 
 /* --- Layout --- */
@@ -159,103 +146,79 @@ h3 {
 }
 
 .back-link:hover {
-  color: var(--color-accent);
+  color: var(--color-accent-bright);
 }
 
-/* --- Site chrome: 198px left sidebar + 54px breadcrumb header --- */
-/* Replaces the previous handoff's 60px top bar entirely. */
+/* --- Site header --- */
 
-.site-shell {
-  display: flex;
-  min-height: 100vh;
-}
-
-.site-sidebar {
-  width: 198px;
-  flex-shrink: 0;
-  background: var(--color-sidebar);
-  border-right: 1px solid var(--color-border);
-  padding: 18px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
+.site-header {
+  background: linear-gradient(180deg, #0a100d, #060a08);
+  border-bottom: 1px solid var(--color-brass-hairline);
   position: sticky;
   top: 0;
-  height: 100vh;
-  overflow-y: auto;
+  z-index: 10;
 }
 
-.site-logo {
+.site-header-inner {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 0 24px;
+  height: 60px;
   display: flex;
   align-items: center;
-  gap: 9px;
-  font-weight: 600;
-  font-size: 15px;
-  letter-spacing: -0.01em;
-  color: var(--color-text);
-  text-decoration: none;
-  padding: 0 6px;
+  gap: 22px;
 }
 
 .site-logo-mark {
   width: 25px;
   height: 25px;
   border-radius: 7px;
-  background: var(--color-accent);
-  color: #ffffff;
+  background: linear-gradient(180deg, #d6bc7e, #be9c55);
+  color: #22190a;
+  font-family: var(--font-mono, monospace), var(--font-mono-fallback);
   font-weight: 700;
-  font-size: 10px;
+  font-size: 9.5px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
 
+.site-logo {
+  font-family: var(--font-serif, serif), var(--font-serif-fallback);
+  font-weight: 400;
+  font-size: 18px;
+  color: #f6f3ec;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
 .site-nav {
   display: flex;
-  flex-direction: column;
+  align-items: center;
   gap: 2px;
 }
 
 .site-nav-item {
-  padding: 7px 10px;
+  padding: 6px 11px;
   border-radius: 6px;
   font-size: 13px;
   font-weight: 500;
   text-decoration: none;
-  color: var(--color-text-muted);
+  color: rgba(244, 242, 236, 0.62);
   transition: background-color 0.12s ease, color 0.12s ease;
 }
 
 .site-nav-item:hover {
-  background: var(--color-surface-raised);
-  color: var(--color-text);
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(244, 242, 236, 0.85);
 }
 
 .site-nav-item.active {
-  background: var(--color-accent-bg);
-  color: var(--color-accent-deep);
-}
-
-.site-content {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.breadcrumb-header {
-  height: 54px;
-  flex-shrink: 0;
-  background: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
-  padding: 0 20px;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  position: sticky;
-  top: 0;
-  z-index: 10;
+  background: rgba(255, 255, 255, 0.11);
+  color: #f4f2ec;
 }
 
 /* --- Buttons --- */
@@ -288,20 +251,32 @@ h3 {
 }
 
 .btn-primary {
-  background: var(--color-accent);
+  background: linear-gradient(180deg, #235b4a, #173f33);
   border-color: transparent;
-  color: #ffffff;
-  box-shadow: var(--shadow-sm);
+  color: #f6f3ec;
+  box-shadow: var(--shadow-md);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: var(--color-accent-hover);
+  background: linear-gradient(180deg, #2a6c58, #1c4c3e);
+}
+
+.btn-brass {
+  background: linear-gradient(180deg, #d6bc7e, #c6a662);
+  border-color: transparent;
+  color: var(--color-brass-ink);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.3) inset, 0 2px 6px -2px rgba(0, 0, 0, 0.35);
+  font-weight: 600;
+}
+
+.btn-brass:hover:not(:disabled) {
+  background: linear-gradient(180deg, #e2cb93, #cfb170);
 }
 
 .btn-secondary {
   background: var(--color-surface);
   border-color: var(--color-border-strong);
-  color: var(--color-text-secondary);
+  color: var(--color-text-faint);
 }
 
 .btn-secondary:hover:not(:disabled) {
@@ -322,12 +297,12 @@ h3 {
 .btn-danger-solid {
   background: var(--color-danger);
   border-color: var(--color-danger);
-  color: #ffffff;
+  color: #22120d;
 }
 
 .btn-danger-solid:hover:not(:disabled) {
-  background: #9a3a24;
-  border-color: #9a3a24;
+  background: #e37a5f;
+  border-color: #e37a5f;
 }
 
 /* --- Forms --- */
@@ -404,10 +379,9 @@ input[type="range"] {
   width: 100%;
   height: 4px;
   border-radius: 99px;
-  background: var(--color-track-deep);
+  background: var(--color-surface-raised);
   outline: none;
   margin: 0;
-  accent-color: var(--color-accent);
 }
 
 input[type="range"]::-webkit-slider-thumb {
@@ -415,9 +389,9 @@ input[type="range"]::-webkit-slider-thumb {
   width: 15px;
   height: 15px;
   border-radius: 50%;
-  background: var(--color-accent);
-  border: 2.5px solid #ffffff;
-  box-shadow: 0 0 0 1px rgba(18, 128, 92, 0.45);
+  background: var(--color-accent-bright);
+  border: 2.5px solid #0b120f;
+  box-shadow: 0 0 0 1px rgba(95, 220, 164, 0.5);
   cursor: grab;
 }
 
@@ -428,6 +402,7 @@ input[type="range"]::-webkit-slider-thumb {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   padding: 16px;
+  box-shadow: var(--shadow-sm);
 }
 
 .stat-tile {
@@ -448,19 +423,20 @@ input[type="range"]::-webkit-slider-thumb {
 }
 
 .stat-label {
-  font-size: 11px;
+  font-family: var(--font-mono, monospace), var(--font-mono-fallback);
+  font-size: 9.5px;
   font-weight: 600;
-  letter-spacing: 0.055em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--color-text-faint);
   margin-bottom: 2px;
 }
 
 .stat-value {
-  font-variant-numeric: tabular-nums;
-  font-size: 30px;
+  font-family: var(--font-mono, monospace), var(--font-mono-fallback);
+  font-size: 20px;
   font-weight: 600;
-  letter-spacing: -0.026em;
+  letter-spacing: -0.01em;
 }
 
 .stat-value-flag {
@@ -478,10 +454,11 @@ input[type="range"]::-webkit-slider-thumb {
 .table th {
   text-align: left;
   padding: 10px 8px;
-  font-size: 11px;
+  font-family: var(--font-mono, monospace), var(--font-mono-fallback);
+  font-size: 9.5px;
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.055em;
+  letter-spacing: 0.1em;
   color: var(--color-text-faint);
   border-bottom: 1px solid var(--color-border-strong);
 }
@@ -511,7 +488,7 @@ input[type="range"]::-webkit-slider-thumb {
   font-family: var(--font-mono, monospace), var(--font-mono-fallback);
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.03em;
   white-space: nowrap;
 }
 
@@ -636,7 +613,7 @@ input[type="range"]::-webkit-slider-thumb {
   height: 9px;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(23, 32, 28, 0.22);
+  background: rgba(255, 255, 255, 0.2);
   border-radius: 999px;
   border: 2.5px solid transparent;
   background-clip: content-box;

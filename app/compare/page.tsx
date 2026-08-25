@@ -132,9 +132,9 @@ export default async function ComparePage({ searchParams }: { searchParams?: Pro
                   textDecoration: "none",
                   cursor: "pointer",
                   border: "1px solid",
-                  borderColor: selected ? "rgba(18,128,92,.35)" : "var(--color-border-strong)",
+                  borderColor: selected ? "rgba(95,220,164,.35)" : "var(--color-border-strong)",
                   background: selected ? "var(--color-accent-bg-2)" : "var(--color-surface)",
-                  color: selected ? "var(--color-accent-deep)" : "var(--color-text-muted)",
+                  color: selected ? "var(--color-accent-bright)" : "var(--color-text-muted)",
                 }}
               >
                 {d.name}
@@ -170,16 +170,16 @@ function CompareCardView({ card: c, isBest, best }: { card: CompareCard; isBest:
       style={{
         display: "grid",
         gap: 14,
-        borderColor: isBest ? "rgba(18,128,92,.4)" : undefined,
+        borderColor: isBest ? "rgba(95,220,164,.4)" : undefined,
       }}
     >
       <div>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-          <span style={{ fontSize: 14, fontWeight: 600, letterSpacing: "-0.008em", lineHeight: 1.25 }}>{c.name}</span>
+          <span style={{ fontFamily: "var(--font-serif, serif)", fontSize: 19 }}>{c.name}</span>
           {isBest && (
             <span
               className="badge"
-              style={{ background: "var(--color-accent-bg)", border: "1px solid var(--color-accent)", color: "var(--color-accent-deep)" }}
+              style={{ background: "linear-gradient(180deg,#F5EBD1,#EFE1C0)", border: "1px solid rgba(198,166,98,.5)", color: "#6A5117" }}
             >
               Best Risk-Adj
             </span>
