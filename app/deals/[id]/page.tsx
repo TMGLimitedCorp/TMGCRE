@@ -21,8 +21,11 @@ import IcMemoTool from "./IcMemoTool";
 import ChecklistSection from "./ChecklistSection";
 import DocumentList from "./DocumentList";
 import DevelopmentSection from "./DevelopmentSection";
+import TimelineTab from "./TimelineTab";
 import { getDevelopmentDetails, getAssetClassDevelopmentDetails, getMilestones, getCondoUnitSales, assetClassHasDevelopmentDetailTable } from "@/lib/development";
 import type { AssetClass } from "@/lib/dealConstants";
+import { mergeTimelineEvents } from "@/lib/timeline";
+import type { DateAttributeRow } from "@/lib/keyDates";
 
 export const dynamic = "force-dynamic";
 
@@ -226,6 +229,12 @@ export default async function DealWorkspacePage({
 
   const memoTab = <IcMemoTool dealId={deal.id} />;
 
+  const dateAttrRows: DateAttributeRow[] = attributes
+    .filter((a) => a.key === "closing_date" || a.key === "rate_lock_date")
+    .map((a) => ({ deal_id: deal.id, deal_name: deal.name, key: a.key, value: a.value }));
+  const timelineEvents = mergeTimelineEvents(dateAttrRows, milestones);
+  const timelineTab = <TimelineTab events={timelineEvents} />;
+
   const developmentTab = (
     <DevelopmentSection
       dealId={deal.id}
@@ -253,9 +262,6 @@ export default async function DealWorkspacePage({
         <Badge variant="neutral">{titleCase(deal.asset_class)}</Badge>
         <Badge variant={STAGE_BADGE_VARIANT[deal.stage as Stage] ?? "neutral"}>{titleCase(deal.stage)}</Badge>
         {isDevelopment && <Badge variant="info">Development</Badge>}
-        <span className="text-muted" style={{ fontSize: 14 }}>
-          owner: {deal.owner_name}
-        </span>
       </div>
 
       <DealSnapshot
@@ -272,6 +278,7 @@ export default async function DealWorkspacePage({
       <DealTabs
         tabs={[
           { label: "Overview", content: overviewTab },
+          { label: "Timeline", content: timelineTab },
           ...(isDevelopment ? [{ label: "Development", content: developmentTab }] : []),
           { label: "Underwriting", content: underwritingTab },
           { label: "Comps", content: compsTab },
