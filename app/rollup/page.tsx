@@ -76,7 +76,7 @@ export default async function RollupPage() {
                     <span style={{ fontSize: 12.5 }}>{titleCase(row.assetClass)}</span>
                     <div style={{ height: 20, borderRadius: 4, background: "var(--color-surface-raised)", overflow: "hidden", display: "flex" }}>
                       <div style={{ width: `${(row.acquisition / maxClassTotal) * 100}%`, background: "var(--color-accent)" }} />
-                      <div style={{ width: `${(row.development / maxClassTotal) * 100}%`, background: "#8FE0BB" }} />
+                      <div style={{ width: `${(row.development / maxClassTotal) * 100}%`, background: "var(--color-accent-mid)" }} />
                     </div>
                     <span className="tnum text-muted" style={{ fontSize: 11.5, textAlign: "right" }}>{usdCompact(row.total)}</span>
                     <span className="tnum text-faint" style={{ fontSize: 11.5, textAlign: "right" }}>{row.sharePct.toFixed(0)}%</span>
@@ -85,7 +85,7 @@ export default async function RollupPage() {
               </div>
               <div style={{ display: "flex", gap: 14, marginTop: 10, fontSize: 11 }} className="text-faint">
                 <span><span style={{ display: "inline-block", width: 9, height: 9, background: "var(--color-accent)", borderRadius: 2, marginRight: 4 }} />Acquisition</span>
-                <span><span style={{ display: "inline-block", width: 9, height: 9, background: "#8FE0BB", borderRadius: 2, marginRight: 4 }} />Development</span>
+                <span><span style={{ display: "inline-block", width: 9, height: 9, background: "var(--color-accent-mid)", borderRadius: 2, marginRight: 4 }} />Development</span>
               </div>
             </>
           )}
@@ -132,7 +132,7 @@ export default async function RollupPage() {
                     padding: "6px 8px",
                     borderRadius: 6,
                     background: overCap ? "var(--color-warning-bg)" : "var(--color-accent-bg)",
-                    color: overCap ? "var(--color-warning)" : "var(--color-accent)",
+                    color: overCap ? "var(--color-warning)" : "var(--color-accent-deep)",
                   }}
                 >
                   {stats.topMarket.name} is {stats.topMarket.pct.toFixed(0)}% of total capitalization across{" "}
@@ -203,7 +203,7 @@ export default async function RollupPage() {
                         }}
                       />
                     </div>
-                    <span className="tnum" style={{ fontSize: 11.5, textAlign: "right", color: "var(--color-accent)" }}>{usdCompact(row.weighted)}</span>
+                    <span className="tnum" style={{ fontSize: 11.5, textAlign: "right", color: "var(--color-accent-deep)" }}>{usdCompact(row.weighted)}</span>
                     <span className="tnum text-faint" style={{ fontSize: 11.5, textAlign: "right" }}>{usdCompact(row.gross)}</span>
                   </div>
                 ))}

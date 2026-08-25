@@ -194,7 +194,7 @@ export default function PortfolioTable({
               <td>
                 <Badge variant="neutral">{titleCase(deal.asset_class)}</Badge>
               </td>
-              <td style={{ color: deal.deal_category === "development" ? "var(--color-accent)" : "var(--color-text-muted)" }}>
+              <td style={{ color: deal.deal_category === "development" ? "var(--color-accent-deep)" : "var(--color-text-muted)" }}>
                 {titleCase(deal.deal_category)}
               </td>
               <td>

@@ -64,7 +64,7 @@ export default function NewDealForm({
                   border: "1px solid",
                   borderColor: selected ? "rgba(95,220,164,.35)" : "var(--color-border-strong)",
                   background: selected ? "var(--color-accent-bg-2)" : "var(--color-surface-raised)",
-                  color: selected ? "var(--color-accent-bright)" : "var(--color-text-muted)",
+                  color: selected ? "var(--color-accent-deep)" : "var(--color-text-muted)",
                 }}
               >
                 {titleCase(ac)}
