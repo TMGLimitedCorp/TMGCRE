@@ -4,7 +4,9 @@ import { verifySessionToken, SESSION_COOKIE } from "@/lib/auth";
 // /api/setup is a bootstrap-only route (creates the first admin account
 // when the users table is empty; refuses once one exists — see its route
 // file) that by definition runs before anyone can be logged in.
-const PUBLIC_PREFIXES = ["/login", "/api/setup"];
+// /api/auth/google (start + callback) is the sign-in flow itself — it has
+// to be reachable by a signed-out request or nobody could ever log in.
+const PUBLIC_PREFIXES = ["/login", "/api/setup", "/api/auth/google"];
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
