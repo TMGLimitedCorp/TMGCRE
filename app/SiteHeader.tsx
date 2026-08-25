@@ -7,6 +7,7 @@ import { logoutAction } from "@/app/login/actions";
 const NAV_ITEMS = [
   { href: "/", label: "Portfolio" },
   { href: "/board", label: "Board" },
+  { href: "/rollup", label: "Rollup" },
   { href: "/compare", label: "Compare" },
   { href: "/development", label: "Development" },
 ];
