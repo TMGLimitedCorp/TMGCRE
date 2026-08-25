@@ -1,27 +1,60 @@
-import { queryOrThrow } from "@/lib/db";
 import { filterDealsByQuery, filterDealsByFacets, paginate } from "@/lib/dealSearch";
 import { ASSET_CLASSES, STAGES, DEAL_CATEGORIES, titleCase } from "@/lib/dealConstants";
 import { getCurrentUser } from "@/lib/session";
-import type { DateAttributeRow } from "@/lib/keyDates";
+import {
+  getPortfolioDeals,
+  computePortfolioStats,
+  sortPortfolioDeals,
+  SORT_KEYS,
+  type SortKey,
+  type SortDir,
+} from "@/lib/portfolioMetrics";
 import PortfolioTable from "./PortfolioTable";
+import PortfolioStatsGrid from "./PortfolioStats";
 import KeyDatesWidget from "./KeyDatesWidget";
+import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 
-interface Deal {
-  id: string;
-  name: string;
-  asset_class: string;
-  stage: string;
-  owner_name: string;
-  deal_category: string;
-}
-
 interface PortfolioPageProps {
-  searchParams?: Promise<{ q?: string; asset_class?: string; stage?: string; deal_category?: string; page?: string }>;
+  searchParams?: Promise<{
+    q?: string;
+    asset_class?: string;
+    stage?: string;
+    deal_category?: string;
+    page?: string;
+    sort?: string;
+    dir?: string;
+  }>;
 }
 
 const PAGE_SIZE = 25;
+
+/** Cycling filter chip: click advances to the next option, wrapping back to "all." */
+function nextInCycle(current: string, options: readonly string[]): string {
+  const cycle = ["", ...options];
+  const idx = cycle.indexOf(current);
+  return cycle[(idx + 1) % cycle.length];
+}
+
+function FilterChip({ label, href, active }: { label: string; href: string; active: boolean }) {
+  return (
+    <Link
+      href={href}
+      className="badge"
+      style={{
+        textDecoration: "none",
+        cursor: "pointer",
+        border: "1px solid",
+        borderColor: active ? "rgba(95,220,164,.35)" : "var(--color-border-strong)",
+        background: active ? "var(--color-accent-bg-2)" : "var(--color-surface)",
+        color: active ? "var(--color-accent-bright)" : "var(--color-text-muted)",
+      }}
+    >
+      {label}
+    </Link>
+  );
+}
 
 export default async function PortfolioPage({ searchParams }: PortfolioPageProps) {
   const params = await searchParams;
@@ -29,65 +62,63 @@ export default async function PortfolioPage({ searchParams }: PortfolioPageProps
   const assetClassFilter = params?.asset_class ?? "";
   const stageFilter = params?.stage ?? "";
   const dealCategoryFilter = params?.deal_category ?? "";
+  const sortKey = (SORT_KEYS as readonly string[]).includes(params?.sort ?? "") ? (params!.sort as SortKey) : null;
+  const sortDir: SortDir = params?.dir === "desc" ? "desc" : "asc";
 
   const currentUser = await getCurrentUser();
   const isAdmin = currentUser?.role === "admin";
 
-  // queryOrThrow, not query — this page is where someone would notice a
-  // deal is "missing" (see lib/db.ts). query()'s catch-and-return-[] made
-  // a broken database indistinguishable from an empty portfolio; on a
-  // financial tracking tool that's a dangerous silent failure, not a
-  // convenience.
-  let deals: Deal[] = [];
-  let dateAttrRows: DateAttributeRow[] = [];
+  let allDeals: Awaited<ReturnType<typeof getPortfolioDeals>>["deals"] = [];
+  let events: Awaited<ReturnType<typeof getPortfolioDeals>>["events"] = [];
   let loadError: string | null = null;
   try {
     if (!currentUser) throw new Error("not signed in");
-
-    deals = await queryOrThrow<Deal>(
-      isAdmin
-        ? `select d.id, d.name, d.asset_class, d.stage, d.deal_category, u.name as owner_name
-           from deals d join users u on u.id = d.owner_id
-           order by d.created_at desc`
-        : `select d.id, d.name, d.asset_class, d.stage, d.deal_category, u.name as owner_name
-           from deals d join users u on u.id = d.owner_id
-           where d.owner_id = $1
-           order by d.created_at desc`,
-      isAdmin ? [] : [currentUser.id]
-    );
-
-    dateAttrRows = await queryOrThrow<DateAttributeRow>(
-      isAdmin
-        ? `select da.deal_id, d.name as deal_name, da.key, da.value
-           from deal_attributes da
-           join deals d on d.id = da.deal_id
-           where da.key in ('closing_date', 'rate_lock_date') and d.stage not in ('closed', 'dead')`
-        : `select da.deal_id, d.name as deal_name, da.key, da.value
-           from deal_attributes da
-           join deals d on d.id = da.deal_id
-           where da.key in ('closing_date', 'rate_lock_date') and d.stage not in ('closed', 'dead')
-             and d.owner_id = $1`,
-      isAdmin ? [] : [currentUser.id]
-    );
-  } catch (error) {
+    const data = await getPortfolioDeals(isAdmin ? null : currentUser.id);
+    allDeals = data.deals;
+    events = data.events;
+  } catch {
     loadError =
-      error instanceof Error && error.message === "not signed in"
-        ? "You must be signed in to view the portfolio."
-        : "Couldn't load the portfolio — the database is unreachable. This does not mean your deals are gone; check DATABASE_URL and try again.";
+      "Couldn't load the portfolio — the database is unreachable. This does not mean your deals are gone; check DATABASE_URL and try again.";
   }
 
-  const filteredDeals = filterDealsByFacets(filterDealsByQuery(deals, search), {
+  const stats = computePortfolioStats(allDeals, events);
+
+  let filteredDeals = filterDealsByFacets(filterDealsByQuery(allDeals, search), {
     assetClass: assetClassFilter,
     stage: stageFilter,
     dealCategory: dealCategoryFilter,
   });
+  if (sortKey) filteredDeals = sortPortfolioDeals(filteredDeals, sortKey, sortDir);
+
   const pageNum = Number(params?.page) || 1;
   const { items: pagedDeals, page: currentPage, totalPages } = paginate(filteredDeals, pageNum, PAGE_SIZE);
 
+  const totalValueM = (filteredDeals.reduce((sum, d) => sum + (d.purchase_price ?? 0), 0) / 1_000_000).toFixed(1);
+
+  const baseParams = { q: search, asset_class: assetClassFilter, stage: stageFilter, deal_category: dealCategoryFilter };
+  function withParam(key: string, value: string): string {
+    const p = new URLSearchParams({ ...baseParams, [key]: value });
+    if (!value) p.delete(key);
+    if (sortKey) {
+      p.set("sort", sortKey);
+      p.set("dir", sortDir);
+    }
+    return `/?${p.toString()}`;
+  }
+
+  const liveCount = allDeals.filter((d) => d.stage !== "closed" && d.stage !== "dead").length;
+  const closedCount = allDeals.filter((d) => d.stage === "closed").length;
+  const deadCount = allDeals.filter((d) => d.stage === "dead").length;
+
   return (
-    <main className="page">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
-        <h1 style={{ margin: 0 }}>Portfolio</h1>
+    <main className="page" style={{ maxWidth: 1120 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 4, flexWrap: "wrap", gap: 12 }}>
+        <div>
+          <h1 style={{ margin: 0 }}>Portfolio</h1>
+          <p className="text-faint" style={{ margin: "2px 0 0" }}>
+            {liveCount} live deal(s) · {closedCount} closed · {deadCount} dead
+          </p>
+        </div>
         <div style={{ display: "flex", gap: 8 }}>
           <a
             href={`/api/deals/export?q=${encodeURIComponent(search)}&asset_class=${encodeURIComponent(assetClassFilter)}&stage=${encodeURIComponent(stageFilter)}&deal_category=${encodeURIComponent(dealCategoryFilter)}`}
@@ -107,50 +138,53 @@ export default async function PortfolioPage({ searchParams }: PortfolioPageProps
         </p>
       ) : (
         <>
-          <KeyDatesWidget rows={dateAttrRows} />
+          <PortfolioStatsGrid stats={stats} currentStageFilter={stageFilter} />
 
-          <form method="get" style={{ display: "flex", gap: 12, marginBottom: 24, flexWrap: "wrap" }}>
-            <input
-              className="field"
-              name="q"
-              defaultValue={search}
-              placeholder="Search deals by name, asset class, stage, or owner"
-              style={{ flex: "1 1 260px" }}
+          <KeyDatesWidget
+            events={events}
+            dealNames={new Map(allDeals.map((d) => [d.id, d.name]))}
+          />
+
+          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8, flexWrap: "wrap" }}>
+            <form method="get" style={{ flex: "1 1 250px" }}>
+              <input type="hidden" name="asset_class" value={assetClassFilter} />
+              <input type="hidden" name="stage" value={stageFilter} />
+              <input type="hidden" name="deal_category" value={dealCategoryFilter} />
+              <input className="field" name="q" defaultValue={search} placeholder="Name, asset class, stage, market" />
+            </form>
+
+            <FilterChip
+              label={assetClassFilter ? titleCase(assetClassFilter) : "Asset Class"}
+              href={withParam("asset_class", nextInCycle(assetClassFilter, ASSET_CLASSES))}
+              active={!!assetClassFilter}
             />
-            <select className="field" name="asset_class" defaultValue={assetClassFilter} style={{ width: "auto" }}>
-              <option value="">All Asset Classes</option>
-              {ASSET_CLASSES.map((ac) => (
-                <option key={ac} value={ac}>
-                  {titleCase(ac)}
-                </option>
-              ))}
-            </select>
-            <select className="field" name="stage" defaultValue={stageFilter} style={{ width: "auto" }}>
-              <option value="">All Stages</option>
-              {STAGES.map((s) => (
-                <option key={s} value={s}>
-                  {titleCase(s)}
-                </option>
-              ))}
-            </select>
-            <select className="field" name="deal_category" defaultValue={dealCategoryFilter} style={{ width: "auto" }}>
-              <option value="">All Deal Types</option>
-              {DEAL_CATEGORIES.map((c) => (
-                <option key={c} value={c}>
-                  {titleCase(c)}
-                </option>
-              ))}
-            </select>
-            <button type="submit" className="btn btn-secondary">
-              Filter
-            </button>
-          </form>
+            <FilterChip
+              label={stageFilter ? titleCase(stageFilter) : "Stage"}
+              href={withParam("stage", nextInCycle(stageFilter, STAGES))}
+              active={!!stageFilter}
+            />
+            <FilterChip
+              label={dealCategoryFilter ? titleCase(dealCategoryFilter) : "Deal Type"}
+              href={withParam("deal_category", nextInCycle(dealCategoryFilter, DEAL_CATEGORIES))}
+              active={!!dealCategoryFilter}
+            />
+
+            <span className="tnum text-faint" style={{ marginLeft: "auto", fontSize: 11.5 }}>
+              {filteredDeals.length} of {allDeals.length} deals · ${totalValueM}M
+            </span>
+          </div>
 
           {filteredDeals.length === 0 ? (
             <p className="text-muted">No deals match your search.</p>
           ) : (
             <>
-              <PortfolioTable deals={pagedDeals} isAdmin={isAdmin} />
+              <PortfolioTable
+                deals={pagedDeals}
+                isAdmin={isAdmin}
+                sortKey={sortKey ?? "name"}
+                sortDir={sortDir}
+                otherParams={{ q: search, asset_class: assetClassFilter, stage: stageFilter, deal_category: dealCategoryFilter }}
+              />
               {totalPages > 1 && (
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 16 }}>
                   <span className="text-muted" style={{ fontSize: 13 }}>

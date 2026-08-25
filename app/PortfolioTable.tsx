@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { titleCase, STAGE_BADGE_VARIANT, type Stage } from "@/lib/dealConstants";
+import type { SortKey, SortDir } from "@/lib/portfolioMetrics";
 import Badge from "@/app/Badge";
 
 interface Deal {
@@ -11,10 +12,45 @@ interface Deal {
   name: string;
   asset_class: string;
   stage: string;
-  owner_name: string;
+  deal_category: string;
+  purchase_price: number | null;
+  going_in_cap_rate: number | null;
+  target_irr: number | null;
+  nextMilestone: { label: string; date: string; daysUntil: number } | null;
 }
 
-export default function PortfolioTable({ deals, isAdmin }: { deals: Deal[]; isAdmin: boolean }) {
+function usd(n: number | null): string {
+  return n === null ? "—" : `$${Math.round(n).toLocaleString()}`;
+}
+function pct(n: number | null): string {
+  return n === null ? "—" : `${n.toFixed(1)}%`;
+}
+
+const COLUMNS: { key: SortKey; label: string; align?: "right" }[] = [
+  { key: "name", label: "Deal" },
+  { key: "asset_class", label: "Asset Class" },
+  { key: "deal_category", label: "Type" },
+  { key: "stage", label: "Stage" },
+  { key: "price", label: "Price", align: "right" },
+  { key: "cap", label: "Cap", align: "right" },
+  { key: "irr", label: "IRR", align: "right" },
+  { key: "milestone", label: "Next Milestone" },
+];
+
+export default function PortfolioTable({
+  deals,
+  isAdmin,
+  sortKey,
+  sortDir,
+  otherParams,
+}: {
+  deals: Deal[];
+  isAdmin: boolean;
+  sortKey: SortKey;
+  sortDir: SortDir;
+  /** Every non-sort URL param (q, filters, page) so a header click preserves the current view. */
+  otherParams: Record<string, string>;
+}) {
   const router = useRouter();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [pending, setPending] = useState(false);
@@ -79,6 +115,14 @@ export default function PortfolioTable({ deals, isAdmin }: { deals: Deal[]; isAd
     }
   }
 
+  function sortHref(key: SortKey): string {
+    const nextDir: SortDir = sortKey === key && sortDir === "asc" ? "desc" : "asc";
+    const params = new URLSearchParams(otherParams);
+    params.set("sort", key);
+    params.set("dir", nextDir);
+    return `/?${params.toString()}`;
+  }
+
   return (
     <div>
       {isAdmin && selected.size > 0 && (
@@ -108,9 +152,24 @@ export default function PortfolioTable({ deals, isAdmin }: { deals: Deal[]; isAd
                 <input type="checkbox" checked={allSelected} onChange={toggleAll} aria-label="Select all deals" />
               </th>
             )}
-            <th>Name</th>
-            <th>Asset Class</th>
-            <th>Stage</th>
+            {COLUMNS.map((col) => {
+              const active = sortKey === col.key;
+              return (
+                <th key={col.key} style={{ textAlign: col.align }}>
+                  <Link
+                    href={sortHref(col.key)}
+                    style={{
+                      textDecoration: "none",
+                      color: active ? "var(--color-text)" : "inherit",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {col.label}
+                    {active && <span style={{ marginLeft: 4, fontSize: 8 }}>{sortDir === "asc" ? "▲" : "▼"}</span>}
+                  </Link>
+                </th>
+              );
+            })}
             <th></th>
           </tr>
         </thead>
@@ -135,8 +194,56 @@ export default function PortfolioTable({ deals, isAdmin }: { deals: Deal[]; isAd
               <td>
                 <Badge variant="neutral">{titleCase(deal.asset_class)}</Badge>
               </td>
+              <td style={{ color: deal.deal_category === "development" ? "var(--color-accent)" : "var(--color-text-muted)" }}>
+                {titleCase(deal.deal_category)}
+              </td>
               <td>
                 <Badge variant={STAGE_BADGE_VARIANT[deal.stage as Stage] ?? "neutral"}>{titleCase(deal.stage)}</Badge>
+              </td>
+              <td className="tnum" style={{ textAlign: "right" }}>
+                {usd(deal.purchase_price)}
+              </td>
+              <td className="tnum" style={{ textAlign: "right" }}>
+                {pct(deal.going_in_cap_rate)}
+              </td>
+              <td
+                className="tnum"
+                style={{
+                  textAlign: "right",
+                  color:
+                    deal.target_irr === null
+                      ? undefined
+                      : deal.target_irr >= 15
+                        ? "var(--color-success)"
+                        : "var(--color-danger)",
+                }}
+              >
+                {pct(deal.target_irr)}
+              </td>
+              <td style={{ whiteSpace: "nowrap" }}>
+                {deal.nextMilestone ? (
+                  <>
+                    {deal.nextMilestone.label}
+                    {deal.nextMilestone.daysUntil <= 7 && (
+                      <span
+                        className="tnum"
+                        style={{
+                          marginLeft: 6,
+                          fontSize: 10,
+                          fontWeight: 600,
+                          padding: "1px 5px",
+                          borderRadius: 4,
+                          background: "var(--color-danger-bg)",
+                          color: "var(--color-danger)",
+                        }}
+                      >
+                        {deal.nextMilestone.daysUntil}d
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <span className="text-faint">—</span>
+                )}
               </td>
               <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
                 <Link href={`/deals/${deal.id}/edit`} className="btn btn-secondary btn-sm" style={{ marginRight: 8 }}>

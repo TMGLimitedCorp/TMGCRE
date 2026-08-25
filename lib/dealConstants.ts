@@ -23,6 +23,32 @@ export type Stage = (typeof STAGES)[number];
 export type DealCategory = (typeof DEAL_CATEGORIES)[number];
 export type DevelopmentStage = (typeof DEVELOPMENT_STAGES)[number];
 
+// A deal in these stages counts toward "live pipeline" everywhere (Portfolio
+// stat cards, Rollup) — closed deals are capital already deployed, dead
+// deals never happened. Named so this rule lives in one place.
+export const LIVE_STAGES: readonly Stage[] = ["sourcing", "underwriting", "diligence", "closing"];
+export function isLiveStage(stage: string): boolean {
+  return (LIVE_STAGES as readonly string[]).includes(stage);
+}
+
+// Likelihood a deal in this stage actually closes — used only for the
+// portfolio's "stage-weighted pipeline" stat (Σ price × probability), never
+// for anything that looks like a real forecast. closed/dead aren't listed:
+// closed is 100% realized capital, not pipeline; dead is 0% and excluded
+// from live-pipeline sums entirely.
+export const STAGE_WEIGHT_PROBABILITY: Partial<Record<Stage, number>> = {
+  sourcing: 0.1,
+  underwriting: 0.3,
+  diligence: 0.6,
+  closing: 0.9,
+};
+
+// Every "does this IRR clear the bar" judgment (Portfolio, Compare,
+// Underwriting sensitivity shading, IC memo language) reads this one
+// constant rather than a scattered 15 literal. Settings UI to make this
+// configurable is a documented follow-up, not built yet.
+export const HURDLE_IRR_DEFAULT_PCT = 15;
+
 // Which badge color reads a stage at a glance — a quick visual signal of
 // where a deal sits in the pipeline (active/blue, caution/amber,
 // won/green, lost/red) rather than one flat color for every stage.

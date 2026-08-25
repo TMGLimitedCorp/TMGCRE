@@ -1,8 +1,14 @@
 import Link from "next/link";
-import { buildKeyDates, type DateAttributeRow } from "@/lib/keyDates";
+import type { TimelineEvent } from "@/lib/timeline";
 
-export default function KeyDatesWidget({ rows }: { rows: DateAttributeRow[] }) {
-  const entries = buildKeyDates(rows).filter((e) => e.daysUntil <= 60);
+export default function KeyDatesWidget({
+  events,
+  dealNames,
+}: {
+  events: TimelineEvent[];
+  dealNames: Map<string, string>;
+}) {
+  const entries = events.filter((e) => e.status !== "complete" && e.daysUntil <= 60);
   if (entries.length === 0) return null;
 
   return (
@@ -17,7 +23,7 @@ export default function KeyDatesWidget({ rows }: { rows: DateAttributeRow[] }) {
             <li key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 14 }}>
               <span>
                 <Link href={`/deals/${entry.dealId}`} style={{ fontWeight: 500 }}>
-                  {entry.dealName}
+                  {dealNames.get(entry.dealId) ?? "Deal"}
                 </Link>
                 <span className="text-muted"> — {entry.label}</span>
               </span>
