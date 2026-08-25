@@ -48,7 +48,7 @@ function FilterChip({ label, href, active }: { label: string; href: string; acti
         border: "1px solid",
         borderColor: active ? "rgba(95,220,164,.35)" : "var(--color-border-strong)",
         background: active ? "var(--color-accent-bg-2)" : "var(--color-surface)",
-        color: active ? "var(--color-accent-bright)" : "var(--color-text-muted)",
+        color: active ? "var(--color-accent-deep)" : "var(--color-text-muted)",
       }}
     >
       {label}
