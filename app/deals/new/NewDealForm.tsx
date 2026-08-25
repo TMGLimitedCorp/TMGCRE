@@ -47,26 +47,32 @@ export default function NewDealForm({
           style={{ marginTop: 4 }}
         />
       </label>
-      <label>
-        Asset Class
-        <select
-          className="field"
-          name="asset_class"
-          required
-          value={assetClass}
-          onChange={(e) => setAssetClass(e.target.value)}
-          style={{ marginTop: 4 }}
-        >
-          <option value="" disabled>
-            Select asset class…
-          </option>
-          {ASSET_CLASSES.map((ac) => (
-            <option key={ac} value={ac}>
-              {titleCase(ac)}
-            </option>
-          ))}
-        </select>
-      </label>
+      <div>
+        <label style={{ display: "block", marginBottom: 6 }}>Asset Class</label>
+        <input type="hidden" name="asset_class" value={assetClass} required />
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+          {ASSET_CLASSES.map((ac) => {
+            const selected = assetClass === ac;
+            return (
+              <button
+                key={ac}
+                type="button"
+                onClick={() => setAssetClass(ac)}
+                className="badge"
+                style={{
+                  cursor: "pointer",
+                  border: "1px solid",
+                  borderColor: selected ? "rgba(95,220,164,.35)" : "var(--color-border-strong)",
+                  background: selected ? "var(--color-accent-bg-2)" : "var(--color-surface-raised)",
+                  color: selected ? "var(--color-accent-bright)" : "var(--color-text-muted)",
+                }}
+              >
+                {titleCase(ac)}
+              </button>
+            );
+          })}
+        </div>
+      </div>
       <label>
         Stage
         <select

@@ -17,17 +17,34 @@ interface FieldSpec {
   step?: number;
 }
 
+// The remaining four assumptions (purchase price, closing/selling costs,
+// amortization) stay plain number fields — they're deal facts or fixed loan
+// terms, not the kind of thing you'd drag a slider to explore.
 const INPUT_FIELDS: FieldSpec[] = [
   { key: "purchasePrice", label: "Purchase Price", suffix: "$" },
   { key: "closingCostsPct", label: "Closing Costs", suffix: "%", step: 0.5 },
-  { key: "goingInNoi", label: "Going-In NOI (Year 1)", suffix: "$" },
-  { key: "noiGrowthPct", label: "Annual NOI Growth", suffix: "%", step: 0.5 },
-  { key: "holdPeriodYears", label: "Hold Period", suffix: "years" },
-  { key: "exitCapRate", label: "Exit Cap Rate", suffix: "%", step: 0.25 },
   { key: "sellingCostsPct", label: "Selling Costs", suffix: "%", step: 0.5 },
-  { key: "loanToValuePct", label: "Loan-to-Value", suffix: "%", step: 1 },
-  { key: "interestRatePct", label: "Interest Rate", suffix: "%", step: 0.125 },
   { key: "amortizationYears", label: "Amortization, 0=IO", suffix: "years" },
+];
+
+interface SliderSpec {
+  key: keyof UnderwritingInputs;
+  label: string;
+  suffix: string;
+  min: number;
+  max: number;
+  step: number;
+  decimals: number;
+}
+
+// The six assumptions worth exploring live — the ones an analyst actually
+// drags around to pressure-test a deal. Range/step per the design spec.
+const SLIDER_FIELDS: SliderSpec[] = [
+  { key: "exitCapRate", label: "Exit Cap Rate", suffix: "%", min: 4, max: 9, step: 0.05, decimals: 2 },
+  { key: "noiGrowthPct", label: "Annual NOI Growth", suffix: "%", min: 0, max: 7, step: 0.1, decimals: 1 },
+  { key: "holdPeriodYears", label: "Hold Period", suffix: "yrs", min: 3, max: 10, step: 1, decimals: 0 },
+  { key: "loanToValuePct", label: "Loan-to-Value", suffix: "%", min: 0, max: 80, step: 1, decimals: 0 },
+  { key: "interestRatePct", label: "Interest Rate", suffix: "%", min: 4, max: 9, step: 0.05, decimals: 2 },
 ];
 
 function money(n: number): string {
@@ -50,7 +67,7 @@ export default function UnderwritingTool({
     [comps]
   );
 
-  const [inputs, setInputs] = useState<UnderwritingInputs>(() => {
+  function computeInitialInputs(): UnderwritingInputs {
     const derived = deriveInputsFromAttributes(attributes);
     return {
       ...DEFAULT_UNDERWRITING_INPUTS,
@@ -60,7 +77,13 @@ export default function UnderwritingTool({
       ...(compsAvgCapRate !== null ? { exitCapRate: compsAvgCapRate } : {}),
       ...derived,
     };
-  });
+  }
+
+  // Captured once, independent of live edits — this deal's actual NOI is
+  // what "75–132% of the deal's own NOI" is measured against, not whatever
+  // the slider currently reads.
+  const [baselineInputs] = useState<UnderwritingInputs>(computeInitialInputs);
+  const [inputs, setInputs] = useState<UnderwritingInputs>(baselineInputs);
 
   const results = useMemo(() => runUnderwritingModel(inputs), [inputs]);
   const sensitivity = useMemo(() => buildSensitivityGrid(inputs), [inputs]);
@@ -71,6 +94,17 @@ export default function UnderwritingTool({
     setInputs((prev) => ({ ...prev, [key]: value }));
   }
 
+  function resetToStoredAssumptions() {
+    setInputs(baselineInputs);
+  }
+
+  const goingInNoiBase = baselineInputs.goingInNoi;
+  const goingInNoiSlider = {
+    min: Math.round(goingInNoiBase * 0.75),
+    max: Math.round(goingInNoiBase * 1.32),
+    step: Math.max(1, Math.round(goingInNoiBase * 0.02)),
+  };
+
   return (
     <div>
       <p className="text-muted" style={{ fontSize: 13, marginTop: 0 }}>
@@ -80,7 +114,69 @@ export default function UnderwritingTool({
       </p>
 
       <div className="card" style={{ marginBottom: 20 }}>
-        <h3>Assumptions</h3>
+        <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
+          <h3 style={{ margin: 0 }}>Live Assumptions</h3>
+          <button
+            type="button"
+            onClick={resetToStoredAssumptions}
+            className="text-faint"
+            style={{ background: "none", border: "none", cursor: "pointer", fontSize: 11, textTransform: "uppercase", letterSpacing: "0.06em", padding: 0 }}
+          >
+            Reset
+          </button>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 18, marginTop: 12 }}>
+          {SLIDER_FIELDS.map((field) => (
+            <label key={field.key} style={{ display: "block" }}>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span>{field.label}</span>
+                <span className="tnum" style={{ fontWeight: 600, fontSize: 12.5 }}>
+                  {inputs[field.key].toFixed(field.decimals)}
+                  {field.suffix}
+                </span>
+              </div>
+              <input
+                type="range"
+                min={field.min}
+                max={field.max}
+                step={field.step}
+                value={inputs[field.key]}
+                onChange={(e) => setField(field.key, e.target.value)}
+                style={{ marginTop: 6 }}
+              />
+              {field.key === "exitCapRate" && compsAvgCapRate !== null && (
+                <span className="text-faint" style={{ display: "block", fontSize: 11, marginTop: 2 }}>
+                  Suggested from {comps.length} comp(s): {compsAvgCapRate.toFixed(2)}%
+                </span>
+              )}
+            </label>
+          ))}
+
+          <label style={{ display: "block" }}>
+            <div style={{ display: "flex", justifyContent: "space-between" }}>
+              <span>Going-In NOI (Year 1)</span>
+              <span className="tnum" style={{ fontWeight: 600, fontSize: 12.5 }}>
+                {money(inputs.goingInNoi)}
+              </span>
+            </div>
+            <input
+              type="range"
+              min={goingInNoiSlider.min}
+              max={goingInNoiSlider.max}
+              step={goingInNoiSlider.step}
+              value={inputs.goingInNoi}
+              onChange={(e) => setField("goingInNoi", e.target.value)}
+              style={{ marginTop: 6 }}
+            />
+            <span className="text-faint" style={{ fontSize: 11 }}>
+              75–132% of this deal&rsquo;s own NOI ({money(goingInNoiBase)})
+            </span>
+          </label>
+        </div>
+      </div>
+
+      <div className="card" style={{ marginBottom: 20 }}>
+        <h3>Other Assumptions</h3>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 16 }}>
           {INPUT_FIELDS.map((field) => (
             <label key={field.key}>
@@ -93,9 +189,6 @@ export default function UnderwritingTool({
                 onChange={(e) => setField(field.key, e.target.value)}
                 style={{ marginTop: 4 }}
               />
-              {field.key === "exitCapRate" && compsAvgCapRate !== null && (
-                <span className="text-faint">Suggested from {comps.length} comp(s): {compsAvgCapRate.toFixed(2)}%</span>
-              )}
             </label>
           ))}
         </div>

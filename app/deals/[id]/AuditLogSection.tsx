@@ -1,5 +1,6 @@
 import { formatAuditAction } from "@/lib/auditLog";
 import { formatRelativeTime } from "@/lib/relativeTime";
+import { titleCase } from "@/lib/dealConstants";
 
 interface AuditLogRow {
   id: string;
@@ -21,6 +22,9 @@ function detailsSummary(action: string, details: Record<string, unknown>): strin
   }
   if (action === "deal.deleted" && typeof details.name === "string") {
     return details.name;
+  }
+  if (action === "deal.stage_changed" && typeof details.from === "string" && typeof details.to === "string") {
+    return `${titleCase(details.from)} → ${titleCase(details.to)}`;
   }
   return null;
 }

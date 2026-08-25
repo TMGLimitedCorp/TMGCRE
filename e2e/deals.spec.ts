@@ -17,7 +17,7 @@ test.describe("deal workspace", () => {
   test("create, edit, and view a deal's workspace tabs", async ({ page }) => {
     await page.goto("/deals/new");
     await page.fill('input[name="name"]', DEAL_NAME);
-    await page.selectOption('select[name="asset_class"]', "office");
+    await page.getByRole("button", { name: "Office" }).click();
     // No owner field to fill: an admin's owner picker already defaults to
     // themselves, and a non-admin never sees an owner field at all — it's
     // forced server-side regardless of what the form would submit.

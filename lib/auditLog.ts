@@ -10,6 +10,7 @@ import type { SessionUser } from "@/lib/auth";
 export type AuditAction =
   | "deal.created"
   | "deal.updated"
+  | "deal.stage_changed"
   | "deal.deleted"
   | "document.uploaded"
   | "comps.imported"
@@ -37,6 +38,7 @@ export async function recordAuditLog(user: SessionUser, entry: AuditLogEntry): P
 const ACTION_LABELS: Record<AuditAction, string> = {
   "deal.created": "created this deal",
   "deal.updated": "updated this deal",
+  "deal.stage_changed": "moved the stage",
   "deal.deleted": "deleted this deal",
   "document.uploaded": "uploaded a document",
   "comps.imported": "imported comps",

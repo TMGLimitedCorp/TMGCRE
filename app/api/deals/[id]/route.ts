@@ -61,6 +61,11 @@ export async function PATCH(
   // owner_id is silently ignored rather than trusted from the request body.
   const effectiveOwnerId = access.user.role === "admin" ? owner_id : undefined;
 
+  // Fetched before the update so a stage move can be logged as "from -> to"
+  // instead of the generic "updated this deal" — this is what the Board's
+  // drag-and-drop moves rely on for a legible Activity tab entry.
+  const [before] = await query<{ stage: string }>(`select stage from deals where id = $1`, [id]);
+
   let deal: Deal | undefined;
   try {
     // queryOrThrow, not query — a bad asset_class/stage here must surface as
@@ -86,7 +91,15 @@ export async function PATCH(
     return NextResponse.json({ error: "not found" }, { status: 404 });
   }
 
-  await recordAuditLog(access.user, { dealId: id, action: "deal.updated" });
+  if (before && stage && stage !== before.stage) {
+    await recordAuditLog(access.user, {
+      dealId: id,
+      action: "deal.stage_changed",
+      details: { from: before.stage, to: deal.stage },
+    });
+  } else {
+    await recordAuditLog(access.user, { dealId: id, action: "deal.updated" });
+  }
 
   await ensureChecklistForStage(deal.id, deal.stage);
 
