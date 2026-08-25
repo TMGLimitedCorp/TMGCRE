@@ -1,40 +1,64 @@
 /* Design system for the deal tracker. Every page/component should use these
    tokens and classes instead of one-off inline colors — this file is the
-   single source of truth for the app's look. Light theme only, by design:
-   this is an internal tool, not a consumer product, and one well-tuned
-   theme beats a half-tested dark mode. */
+   single source of truth for the app's look.
+
+   Near-black shell with a mint accent, per the Aug 2026 design handoff
+   (design_handoff_deal_tracker/README.md). This was a deliberate divergence
+   from the prior navy/light scheme — do not revert it back. Still one theme
+   only, intentionally: this is an internal tool, not a consumer product. */
 
 :root {
-  --color-bg: #f6f7f9;
-  --color-surface: #ffffff;
-  --color-surface-2: #f1f3f6;
-  --color-border: #e3e6eb;
-  --color-border-strong: #cdd2db;
-  --color-text: #161a20;
-  --color-text-muted: #5b6472;
-  --color-text-faint: #8a93a3;
+  --color-bg: #0b120f;
+  --color-bg-gradient: radial-gradient(1200px 700px at 16% -8%, #141e1a 0%, #0b120f 60%, #070c0a 100%);
+  --color-surface: #18221e;
+  --color-surface-2: #101917;
+  --color-surface-subtle: #141d1a;
+  --color-surface-raised: #26322c;
+  --color-input-bg: #0d1412;
+  --color-border: rgba(255, 255, 255, 0.08);
+  --color-border-strong: rgba(255, 255, 255, 0.16);
+  --color-text: #f2f0ea;
+  --color-text-muted: #a8b3ae;
+  --color-text-faint: #95a09b;
+  --color-text-disabled: #6b7671;
 
-  --color-accent: #24478f;
-  --color-accent-hover: #1a3670;
-  --color-accent-bg: #eaf0fb;
+  --color-accent: #4ecf97;
+  --color-accent-bright: #5fdca4;
+  --color-accent-deep: #6fe3ae;
+  --color-accent-mid: #3fbf88;
+  --color-accent-hover: #5fdca4;
+  --color-accent-bg: #17302a;
+  --color-accent-bg-2: #1b3a30;
 
-  --color-success: #187a4c;
-  --color-success-bg: #e6f6ee;
-  --color-warning: #9a5b00;
-  --color-warning-bg: #fdf1de;
-  --color-danger: #b3261e;
-  --color-danger-bg: #fbeaea;
-  --color-danger-border: #eecccc;
+  --color-brass: #d6bc7e;
+  --color-brass-deep: #c6a662;
+  --color-brass-ink: #231a06;
+  --color-brass-hairline: rgba(198, 166, 98, 0.3);
 
-  --radius-sm: 6px;
+  --color-success: #6fe3ae;
+  --color-success-bg: #173328;
+  --color-warning: #e0ae63;
+  --color-warning-bg: #2e2413;
+  --color-danger: #f0917a;
+  --color-danger-bg: #3a1f19;
+  --color-danger-border: rgba(240, 145, 122, 0.3);
+  --color-info: #8fb0f0;
+  --color-info-bg: #1d2740;
+  --color-assistant: #b7a3e8;
+  --color-assistant-bg: #241e3a;
+
+  --radius-sm: 8px;
   --radius-md: 10px;
   --radius-lg: 14px;
 
-  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
-  --shadow-md: 0 4px 16px rgba(16, 24, 40, 0.08);
+  --shadow-sm: 0 1px 2px rgba(20, 32, 28, 0.05), 0 10px 24px -16px rgba(20, 32, 28, 0.22);
+  --shadow-md: 0 1px 2px rgba(20, 32, 28, 0.25), 0 1px 0 rgba(255, 255, 255, 0.16) inset;
 
-  /* --font-sans itself comes from next/font (see app/layout.tsx) — this is
-     just the fallback stack for browsers before/without that font loading. */
+  /* --font-sans / --font-serif / --font-mono come from next/font (see
+     app/layout.tsx) — these are just fallback stacks. */
+  --font-sans-fallback: -apple-system, "Segoe UI", sans-serif;
+  --font-serif-fallback: Georgia, serif;
+  --font-mono-fallback: ui-monospace, "SFMono-Regular", Menlo, monospace;
 }
 
 * {
@@ -48,10 +72,12 @@ body {
 }
 
 body {
-  font-family: var(--font-sans, system-ui), -apple-system, "Segoe UI", sans-serif;
-  background: var(--color-bg);
+  font-family: var(--font-sans, system-ui), var(--font-sans-fallback);
+  background: var(--color-bg-gradient);
+  background-attachment: fixed;
   color: var(--color-text);
   -webkit-font-smoothing: antialiased;
+  font-size: 14px;
 }
 
 a {
@@ -65,31 +91,42 @@ h3 {
 }
 
 h1 {
-  font-size: 1.75rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-family: var(--font-serif, serif), var(--font-serif-fallback);
+  font-weight: 400;
+  font-size: 28px;
+  line-height: 1.08;
+  letter-spacing: -0.005em;
   margin: 0;
 }
 
 h2 {
-  font-size: 1.0625rem;
+  font-family: var(--font-sans, system-ui), var(--font-sans-fallback);
+  font-size: 13px;
   font-weight: 600;
   margin: 2rem 0 0.75rem;
 }
 
 h3 {
-  font-size: 0.8125rem;
+  font-family: var(--font-mono, monospace), var(--font-mono-fallback);
+  font-size: 9.5px;
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--color-text-muted);
+  letter-spacing: 0.11em;
+  color: var(--color-text-faint);
   margin: 0 0 0.5rem;
+}
+
+/* Tabular figures: every number in this app (prices, caps, IRRs, dates)
+   should use the mono face so columns of digits line up. */
+.tnum {
+  font-family: var(--font-mono, monospace), var(--font-mono-fallback);
+  font-variant-numeric: tabular-nums;
 }
 
 /* --- Layout --- */
 
 .page {
-  max-width: 960px;
+  max-width: 1120px;
   margin: 0 auto;
   padding: 32px 24px 64px;
 }
@@ -103,40 +140,85 @@ h3 {
   align-items: center;
   gap: 4px;
   font-size: 13px;
-  color: var(--color-text-muted);
+  color: var(--color-text-faint);
   text-decoration: none;
   margin-bottom: 16px;
 }
 
 .back-link:hover {
-  color: var(--color-accent);
+  color: var(--color-accent-bright);
 }
 
 /* --- Site header --- */
 
 .site-header {
-  background: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
+  background: linear-gradient(180deg, #0a100d, #060a08);
+  border-bottom: 1px solid var(--color-brass-hairline);
   position: sticky;
   top: 0;
   z-index: 10;
 }
 
 .site-header-inner {
-  max-width: 960px;
+  max-width: 1320px;
   margin: 0 auto;
-  padding: 14px 24px;
+  padding: 0 24px;
+  height: 60px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 22px;
+}
+
+.site-logo-mark {
+  width: 25px;
+  height: 25px;
+  border-radius: 7px;
+  background: linear-gradient(180deg, #d6bc7e, #be9c55);
+  color: #22190a;
+  font-family: var(--font-mono, monospace), var(--font-mono-fallback);
+  font-weight: 700;
+  font-size: 9.5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 .site-logo {
-  font-weight: 700;
-  font-size: 1.0625rem;
-  letter-spacing: -0.01em;
-  color: var(--color-text);
+  font-family: var(--font-serif, serif), var(--font-serif-fallback);
+  font-weight: 400;
+  font-size: 18px;
+  color: #f6f3ec;
   text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.site-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.site-nav-item {
+  padding: 6px 11px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  color: rgba(244, 242, 236, 0.62);
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.site-nav-item:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(244, 242, 236, 0.85);
+}
+
+.site-nav-item.active {
+  background: rgba(255, 255, 255, 0.11);
+  color: #f4f2ec;
 }
 
 /* --- Buttons --- */
@@ -169,24 +251,37 @@ h3 {
 }
 
 .btn-primary {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
-  color: #fff;
+  background: linear-gradient(180deg, #235b4a, #173f33);
+  border-color: transparent;
+  color: #f6f3ec;
+  box-shadow: var(--shadow-md);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: var(--color-accent-hover);
-  border-color: var(--color-accent-hover);
+  background: linear-gradient(180deg, #2a6c58, #1c4c3e);
+}
+
+.btn-brass {
+  background: linear-gradient(180deg, #d6bc7e, #c6a662);
+  border-color: transparent;
+  color: var(--color-brass-ink);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.3) inset, 0 2px 6px -2px rgba(0, 0, 0, 0.35);
+  font-weight: 600;
+}
+
+.btn-brass:hover:not(:disabled) {
+  background: linear-gradient(180deg, #e2cb93, #cfb170);
 }
 
 .btn-secondary {
   background: var(--color-surface);
   border-color: var(--color-border-strong);
-  color: var(--color-text);
+  color: var(--color-text-faint);
 }
 
 .btn-secondary:hover:not(:disabled) {
-  background: var(--color-surface-2);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
 }
 
 .btn-danger {
@@ -202,12 +297,12 @@ h3 {
 .btn-danger-solid {
   background: var(--color-danger);
   border-color: var(--color-danger);
-  color: #fff;
+  color: #22120d;
 }
 
 .btn-danger-solid:hover:not(:disabled) {
-  background: #942019;
-  border-color: #942019;
+  background: #e37a5f;
+  border-color: #e37a5f;
 }
 
 /* --- Forms --- */
@@ -241,7 +336,7 @@ textarea {
   padding: 9px 12px;
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-sm);
-  background: var(--color-surface);
+  background: var(--color-input-bg);
   transition: border-color 0.12s ease, box-shadow 0.12s ease;
 }
 
@@ -265,7 +360,7 @@ input[type="file"]::file-selector-button {
 }
 
 input[type="file"]::file-selector-button:hover {
-  background: var(--color-surface-2);
+  background: var(--color-surface-raised);
 }
 
 .field:focus,
@@ -279,6 +374,27 @@ textarea:focus {
   box-shadow: 0 0 0 3px var(--color-accent-bg);
 }
 
+input[type="range"] {
+  -webkit-appearance: none;
+  width: 100%;
+  height: 4px;
+  border-radius: 99px;
+  background: var(--color-surface-raised);
+  outline: none;
+  margin: 0;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--color-accent-bright);
+  border: 2.5px solid #0b120f;
+  box-shadow: 0 0 0 1px rgba(95, 220, 164, 0.5);
+  cursor: grab;
+}
+
 /* --- Cards --- */
 
 .card {
@@ -286,6 +402,7 @@ textarea:focus {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   padding: 16px;
+  box-shadow: var(--shadow-sm);
 }
 
 .stat-tile {
@@ -297,7 +414,7 @@ textarea:focus {
 
 .stat-tile-highlight {
   background: var(--color-accent-bg);
-  border-color: var(--color-accent-bg);
+  border-color: var(--color-accent-bg-2);
 }
 
 .stat-tile-flag {
@@ -306,14 +423,20 @@ textarea:focus {
 }
 
 .stat-label {
-  font-size: 12px;
-  color: var(--color-text-muted);
+  font-family: var(--font-mono, monospace), var(--font-mono-fallback);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-text-faint);
   margin-bottom: 2px;
 }
 
 .stat-value {
+  font-family: var(--font-mono, monospace), var(--font-mono-fallback);
   font-size: 20px;
   font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .stat-value-flag {
@@ -331,11 +454,12 @@ textarea:focus {
 .table th {
   text-align: left;
   padding: 10px 8px;
-  font-size: 12px;
+  font-family: var(--font-mono, monospace), var(--font-mono-fallback);
+  font-size: 9.5px;
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: var(--color-text-muted);
+  letter-spacing: 0.1em;
+  color: var(--color-text-faint);
   border-bottom: 1px solid var(--color-border-strong);
 }
 
@@ -361,19 +485,21 @@ textarea:focus {
   align-items: center;
   padding: 3px 10px;
   border-radius: 999px;
-  font-size: 12px;
+  font-family: var(--font-mono, monospace), var(--font-mono-fallback);
+  font-size: 11px;
   font-weight: 600;
+  letter-spacing: 0.03em;
   white-space: nowrap;
 }
 
 .badge-neutral {
-  background: var(--color-surface-2);
+  background: var(--color-surface-raised);
   color: var(--color-text-muted);
 }
 
 .badge-info {
-  background: var(--color-accent-bg);
-  color: var(--color-accent);
+  background: var(--color-info-bg);
+  color: var(--color-info);
 }
 
 .badge-warning {
@@ -405,9 +531,9 @@ textarea:focus {
   border: none;
   background: none;
   border-bottom: 2px solid transparent;
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 500;
-  color: var(--color-text-muted);
+  color: var(--color-text-faint);
   cursor: pointer;
   font-family: inherit;
   transition: color 0.12s ease, border-color 0.12s ease;
@@ -418,7 +544,7 @@ textarea:focus {
 }
 
 .tab-button.active {
-  color: var(--color-accent);
+  color: var(--color-text);
   font-weight: 600;
   border-bottom-color: var(--color-accent);
 }
@@ -449,6 +575,7 @@ textarea:focus {
   border-radius: var(--radius-md);
   padding: 16px;
   margin: 20px 0;
+  background: var(--color-surface-subtle);
 }
 
 /* Stage rail (deal snapshot). Position in a pipeline, not a progress bar --
@@ -466,15 +593,31 @@ textarea:focus {
   min-width: 96px;
   padding-top: 6px;
   font-size: 12px;
-  border-top: 3px solid var(--color-border);
-  color: var(--color-text-faint);
+  border-top: 3px solid var(--color-border-strong);
+  color: var(--color-text-disabled);
 }
 .rail-step-done {
-  border-top-color: var(--color-border-strong);
+  border-top-color: var(--color-text-faint);
   color: var(--color-text-muted);
 }
 .rail-step-current {
   border-top-color: var(--color-accent);
   color: var(--color-text);
   font-weight: 600;
+}
+
+/* --- Scrollbar --- */
+
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  border: 2.5px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
 }

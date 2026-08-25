@@ -111,7 +111,6 @@ export default function PortfolioTable({ deals, isAdmin }: { deals: Deal[]; isAd
             <th>Name</th>
             <th>Asset Class</th>
             <th>Stage</th>
-            <th>Owner</th>
             <th></th>
           </tr>
         </thead>
@@ -139,7 +138,6 @@ export default function PortfolioTable({ deals, isAdmin }: { deals: Deal[]; isAd
               <td>
                 <Badge variant={STAGE_BADGE_VARIANT[deal.stage as Stage] ?? "neutral"}>{titleCase(deal.stage)}</Badge>
               </td>
-              <td className="text-muted">{deal.owner_name}</td>
               <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
                 <Link href={`/deals/${deal.id}/edit`} className="btn btn-secondary btn-sm" style={{ marginRight: 8 }}>
                   Edit

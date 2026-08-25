@@ -1,11 +1,24 @@
 import type { ReactNode } from "react";
-import { Inter } from "next/font/google";
-import Link from "next/link";
+import { Instrument_Sans, Instrument_Serif, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 import { getCurrentUser } from "@/lib/session";
-import { logoutAction } from "@/app/login/actions";
+import SiteHeader from "./SiteHeader";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
+const sans = Instrument_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-sans",
+});
+const serif = Instrument_Serif({
+  subsets: ["latin"],
+  weight: ["400"],
+  variable: "--font-serif",
+});
+const mono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-mono",
+});
 
 export const metadata = {
   title: "Deal Tracker",
@@ -19,41 +32,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const user = await getCurrentUser();
 
   return (
-    <html lang="en" className={inter.variable}>
+    <html lang="en" className={`${sans.variable} ${serif.variable} ${mono.variable}`}>
       <body>
-        {user && (
-          <header className="site-header">
-            <div className="site-header-inner">
-              <Link href="/" className="site-logo">
-                Deal Tracker
-              </Link>
-              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <Link href="/search" className="text-muted" style={{ fontSize: 13, textDecoration: "none" }}>
-                  Search
-                </Link>
-                <Link href="/development" className="text-muted" style={{ fontSize: 13, textDecoration: "none" }}>
-                  Development
-                </Link>
-                {user.role === "admin" && (
-                  <Link href="/admin/users" className="text-muted" style={{ fontSize: 13, textDecoration: "none" }}>
-                    Users
-                  </Link>
-                )}
-                <span className="text-muted" style={{ fontSize: 13 }}>
-                  {user.name}
-                </span>
-                <Link href="/deals/new" className="btn btn-primary btn-sm">
-                  + New Deal
-                </Link>
-                <form action={logoutAction}>
-                  <button type="submit" className="btn btn-secondary btn-sm">
-                    Log out
-                  </button>
-                </form>
-              </div>
-            </div>
-          </header>
-        )}
+        {user && <SiteHeader isAdmin={user.role === "admin"} />}
         {children}
       </body>
     </html>

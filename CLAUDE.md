@@ -10,13 +10,22 @@ buttons, cards, tables, badges, and form fields. When adding or editing UI:
   `--radius-*`) rather than hardcoding a hex value in a component.
 - Use `app/Badge.tsx` for status-like labels (stage, asset class). Stage
   color-coding lives in `STAGE_BADGE_VARIANT` (`lib/dealConstants.ts`).
-- Site-wide chrome (header, page container) lives in `app/layout.tsx` and the
-  `.page`/`.page-narrow` classes — wrap new top-level pages in `<main
-  className="page">` rather than repeating padding/maxWidth inline.
-- Light theme only, intentionally — this is an internal tool, not a
-  consumer product.
-- Font is Inter via `next/font/google` (see `app/layout.tsx`), not a raw
-  `font-family` string.
+- Site-wide chrome (header, page container) lives in `app/layout.tsx` +
+  `app/SiteHeader.tsx` and the `.page`/`.page-narrow` classes — wrap new
+  top-level pages in `<main className="page">` rather than repeating
+  padding/maxWidth inline.
+- Dark theme only, intentionally (near-black shell, mint accent, brass for
+  the primary CTA — see `design_handoff_deal_tracker/` for the Aug 2026
+  redesign this came from) — this is an internal tool, not a consumer
+  product, and one well-tuned theme beats a half-tested light/dark toggle.
+- Three fonts via `next/font/google` (see `app/layout.tsx`), not raw
+  `font-family` strings: Instrument Sans (`--font-sans`, UI/body),
+  Instrument Serif (`--font-serif`, page titles/deal names/memo body), IBM
+  Plex Mono (`--font-mono`, all numerics, tags, column headers).
+- No owner/assignee anywhere in the UI (deliberately removed in the Aug
+  2026 redesign) — no avatars, no initials, no "assigned to" text. The
+  `owner_id` column and its access-control logic (`lib/dealAccess.ts`)
+  stay; just don't surface who owns a deal.
 
 Inline `style={{...}}` is still fine for one-off layout (flex/grid
 structure, spacing between specific elements) — it's just colors, borders,
