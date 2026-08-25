@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { usePathname } from "next/navigation";
 import { logoutAction } from "@/app/login/actions";
+import CommandPalette from "@/app/CommandPalette";
 
 const NAV_ITEMS = [
   { href: "/", label: "Portfolio" },
@@ -14,6 +16,7 @@ const NAV_ITEMS = [
 
 export default function SiteHeader({ isAdmin }: { isAdmin: boolean }) {
   const pathname = usePathname();
+  const [paletteOpen, setPaletteOpen] = useState(false);
 
   return (
     <header className="site-header">
@@ -49,8 +52,9 @@ export default function SiteHeader({ isAdmin }: { isAdmin: boolean }) {
         </nav>
 
         <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 12 }}>
-          <Link
-            href="/search"
+          <button
+            type="button"
+            onClick={() => setPaletteOpen(true)}
             style={{
               display: "flex",
               alignItems: "center",
@@ -62,7 +66,8 @@ export default function SiteHeader({ isAdmin }: { isAdmin: boolean }) {
               borderRadius: 8,
               color: "rgba(244,242,236,.55)",
               fontSize: 13,
-              textDecoration: "none",
+              cursor: "pointer",
+              textAlign: "left",
             }}
           >
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -82,7 +87,7 @@ export default function SiteHeader({ isAdmin }: { isAdmin: boolean }) {
             >
               ⌘K
             </kbd>
-          </Link>
+          </button>
 
           <Link href="/deals/new" className="btn btn-brass btn-sm">
             New Deal
@@ -111,6 +116,8 @@ export default function SiteHeader({ isAdmin }: { isAdmin: boolean }) {
           </div>
         </div>
       </div>
+
+      <CommandPalette isAdmin={isAdmin} open={paletteOpen} setOpen={setPaletteOpen} />
     </header>
   );
 }
