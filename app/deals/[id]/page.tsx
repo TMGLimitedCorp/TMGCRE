@@ -72,10 +72,13 @@ interface Comp {
 
 export default async function DealWorkspacePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams?: Promise<{ tab?: string }>;
 }) {
   const { id } = await params;
+  const initialTab = (await searchParams)?.tab;
 
   // queryOrThrow, not query — a DB outage here previously fell through to
   // notFound(), rendering as an ordinary 404 indistinguishable from the
@@ -276,6 +279,7 @@ export default async function DealWorkspacePage({
       />
 
       <DealTabs
+        initialLabel={initialTab}
         tabs={[
           { label: "Overview", content: overviewTab },
           { label: "Timeline", content: timelineTab },

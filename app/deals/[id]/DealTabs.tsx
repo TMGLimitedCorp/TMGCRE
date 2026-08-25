@@ -2,8 +2,16 @@
 
 import { useState, type ReactNode } from "react";
 
-export default function DealTabs({ tabs }: { tabs: { label: string; content: ReactNode }[] }) {
-  const [active, setActive] = useState(0);
+export default function DealTabs({
+  tabs,
+  initialLabel,
+}: {
+  tabs: { label: string; content: ReactNode }[];
+  /** Lands on a specific tab (e.g. from ?tab=IC+Memo) instead of always defaulting to the first. */
+  initialLabel?: string;
+}) {
+  const initialIndex = initialLabel ? Math.max(0, tabs.findIndex((t) => t.label === initialLabel)) : 0;
+  const [active, setActive] = useState(initialIndex);
 
   return (
     <div>
